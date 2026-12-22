@@ -70,39 +70,25 @@ jobs:
           name: DiffReceipt
           path: dist/release/
           if-no-files-found: error
-
-  release:
-    # Limit the 0.1.0 release to the approved push after the verified build.
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '44c9c3f4931b199136a7f94ad6880703120ece75' &&
-      github.event.head_commit.message == 'Release DiffReceipt 0.1.0'
-    needs: [test, package]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Verify the tagged Action as a consumer
+        uses: uniqueopensource/DiffReceipt@v0.1.0
         with:
-          name: DiffReceipt
-          path: release
-      - name: Publish the checked artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
+          base: HEAD^
+          head: HEAD
+          tests: '[["node","--test","test/diff.test.js"]]'
+          fail-on: unverified
+      - name: Verify published assets and install the release
         run: |
-          cd release
-          sha256sum -c SHA256SUMS
-          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'DiffReceipt 0.1.0' --notes-file - *.vsix *.tgz *.html SHA256SUMS <<'NOTES'
-          Stop reviewing your agent's code blind.
-
-          Review a Git diff, see why each file needs attention and check which tests ran. Missing, skipped or stale evidence stays unverified.
-
-          - **Editor** · Install the VSIX from Extensions → Install from VSIX, then run DiffReceipt: Quick Review.
-          - **CLI and MCP** · Install the downloaded package with `npm install -g ./uniqueoss-diffreceipt-0.1.0.tgz`.
-          - **GitHub Action** · Add `uses: uniqueopensource/DiffReceipt@v0.1.0` after checkout with full history.
-          - **Example** · Download the HTML report and open it locally to explore a real four-test run.
-
-          [Guide](https://github.com/uniqueopensource/DiffReceipt#readme) · [Workflow example](https://github.com/uniqueopensource/DiffReceipt/blob/v0.1.0/examples/pull-request.yml)
-          NOTES
-          gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets --jq '{url,tagName,isDraft,files:[.assets[]|{name,state,size,digest}]}'
+          set -euo pipefail
+          dest="$RUNNER_TEMP/diffreceipt-public"
+          mkdir -p "$dest"
+          for name in diffreceipt-0.1.0.vsix uniqueoss-diffreceipt-0.1.0.tgz DiffReceipt-example.html SHA256SUMS; do
+            curl --retry 3 --fail --silent --show-error --location "https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/$name" -o "$dest/$name"
+          done
+          (cd "$dest" && echo "cec68efa075ca07690b8007caec14797f080d3a34ef6100075f4cdcffe81cf06  SHA256SUMS" | sha256sum -c - && sha256sum -c SHA256SUMS)
+          npm install --prefix "$dest" --ignore-scripts --no-audit --no-fund "$dest/uniqueoss-diffreceipt-0.1.0.tgz"
+          "$dest/node_modules/.bin/diffreceipt" --mode range --base HEAD^ --out "$dest/pack" --fail-on unverified -- node --test test/diff.test.js
+          "$dest/node_modules/.bin/diffreceipt-mcp" --repo . < /dev/null
+          code_cli=$(find .vscode-test -type f -path '*/bin/code' -print -quit)
+          "$code_cli" --user-data-dir "$dest/user" --extensions-dir "$dest/extensions" --install-extension "$dest/diffreceipt-0.1.0.vsix"
+          DIFFRECEIPT_EXTENSION_PATH="$dest/extensions/uniqueoss.diffreceipt-0.1.0" xvfb-run -a npm run test:editor

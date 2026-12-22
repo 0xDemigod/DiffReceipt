@@ -12,7 +12,7 @@ async function main() {
   try {
     r.change()
     await runTests({
-      extensionDevelopmentPath: path.resolve(__dirname, '../dist/extension'),
+      extensionDevelopmentPath: process.env.DIFFRECEIPT_EXTENSION_PATH || path.resolve(__dirname, '../dist/extension'),
       extensionTestsPath: path.resolve(__dirname, 'editor-suite.js'),
       launchArgs: [
         r.root,

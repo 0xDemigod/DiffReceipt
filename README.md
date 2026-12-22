@@ -6,7 +6,15 @@
 
 See which files changed, what the author intended, where to start reviewing and which tests actually ran. DiffReceipt reads Git, so it works with changes from any coding assistant. It runs locally without a model, account or runtime package dependencies.
 
-[Latest release](https://github.com/uniqueopensource/DiffReceipt/releases/latest) · [Build checks](https://github.com/uniqueopensource/DiffReceipt/actions/workflows/ci.yml) · [GitHub Action](examples/pull-request.yml) · [MIT](LICENSE)
+[![Build checks](https://github.com/uniqueopensource/DiffReceipt/actions/workflows/ci.yml/badge.svg)](https://github.com/uniqueopensource/DiffReceipt/actions/workflows/ci.yml) · [Release 0.1.0](https://github.com/uniqueopensource/DiffReceipt/releases/tag/v0.1.0) · [MIT](LICENSE)
+
+| Get started | Download or open |
+| --- | --- |
+| VS Code and compatible editors | [Installable VSIX](https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/diffreceipt-0.1.0.vsix) |
+| CLI and MCP server | [Node package](https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/uniqueoss-diffreceipt-0.1.0.tgz) |
+| GitHub Action | [Copy the pull request workflow](examples/pull-request.yml) |
+| Example review | [Download the offline HTML report](https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/DiffReceipt-example.html) |
+| Verify downloads | [SHA-256 checksums](https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/SHA256SUMS) |
 
 ## Try a review
 
@@ -115,4 +123,4 @@ cd dist/extension
 ../../tools/node_modules/.bin/vsce package --no-dependencies
 ```
 
-The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. The release workflow tests Linux, Windows and macOS and checks the action, editor and packages before publishing the 0.1.0 release.
+The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. CI tests Linux, Windows and macOS. The Linux job also checks the tagged Action, downloads and verifies the published packages, and opens the installed extension in VS Code.
