@@ -124,16 +124,24 @@ test('staged diff handles renames, deleted tests, binary content and empty files
   assert.equal(f.find((x) => x.status === 'deleted').risk, 'medium')
   assert.equal(f.find((x) => x.binary).path, 'image file.png')
 })
-test(
-  'untracked symlinks are reviewed as links without following the target',
-  { skip: process.platform === 'win32' },
-  async (t) => {
-    const r = fixture(t)
-    fs.symlinkSync('/does/not/exist', path.join(r.root, 'external'))
-    const p = await review({ repos: r.repos })
-    assert.equal(p.repositories[0].files[0].risk, 'medium')
-  },
-)
+test('untracked symlinks are reviewed as links without following the target', async (t) => {
+  const r = fixture(t)
+  const target = path.join(temp(t), 'outside.js')
+  fs.writeFileSync(target, 'function canAccess() {}\n// second line\n')
+  fs.symlinkSync(target, path.join(r.root, 'external'), 'file')
+  const p = await review({ repos: r.repos })
+  const link = p.repositories[0].files[0]
+  assert.equal(link.path, 'external')
+  assert.equal(link.risk, 'medium')
+  assert.deepEqual(
+    link.signals.map((s) => s.key),
+    ['mode'],
+  )
+  assert.equal(link.additions, 1)
+  assert.deepEqual(link.symbols, [])
+  fs.unlinkSync(target)
+  assert.equal((await review({ repos: r.repos })).digest, p.digest)
+})
 test('range resolves a merge base with separate commit context', async (t) => {
   const r = fixture(t)
   r.git('checkout', '-qb', 'other')
