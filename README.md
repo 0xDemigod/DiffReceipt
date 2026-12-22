@@ -115,4 +115,4 @@ cd dist/extension
 ../../tools/node_modules/.bin/vsce package --no-dependencies
 ```
 
-The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. The release workflow tests Linux, Windows and macOS and checks the action, editor and packages before preparing a draft.
+The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. The release workflow tests Linux, Windows and macOS and checks the action, editor and packages before publishing the 0.1.0 release.
