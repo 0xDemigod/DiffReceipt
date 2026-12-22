@@ -11,8 +11,18 @@ exports.run = async function () {
   const result = await vscode.commands.executeCommand('diffreceipt.quick')
   assert.equal(result?.files, 1)
   assert.equal(result?.status, 'unverified')
+  // Tab events may arrive after the command promise resolves.
+  const tabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs)
+  const visible = () =>
+    tabs().some((t) => t.label.includes('DiffReceipt') && t.input instanceof vscode.TabInputWebview)
+  const deadline = Date.now() + 12000
+  while (!visible() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 80))
   assert.ok(
-    vscode.window.tabGroups.all.some((group) => group.tabs.some((t) => t.label.includes('DiffReceipt'))),
+    visible(),
+    'Missing review webview. Tabs: ' +
+      tabs()
+        .map((t) => t.label)
+        .join(', '),
   )
   console.log('Editor smoke test passed. All commands registered and the review panel opened.')
 }
