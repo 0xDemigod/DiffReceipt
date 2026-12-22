@@ -1,0 +1,13 @@
+diffreceipt:
+  image: node:24
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - npm install --global "https://github.com/uniqueopensource/DiffReceipt/releases/download/v0.1.0/uniqueoss-diffreceipt-0.1.0.tgz"
+    - diffreceipt --mode range --base "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --why "$CI_MERGE_REQUEST_TITLE" --out review-artifacts
+  artifacts:
+    when: always
+    paths: [review-artifacts/]
+    expire_in: 7 days

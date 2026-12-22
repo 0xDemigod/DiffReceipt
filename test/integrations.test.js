@@ -1,0 +1,140 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const fs = require('node:fs')
+const { spawnSync } = require('node:child_process')
+const { fixture, temp } = require('./support')
+function invoke(file, args = [], cwd = process.cwd(), env = {}, input = '') {
+  const proc = spawnSync(process.execPath, [path.resolve(__dirname, '../bin/' + file + '.js'), ...args], {
+    encoding: 'utf8',
+    cwd,
+    input,
+    timeout: 25000,
+    env: { ...process.env, ...env },
+  })
+  if (proc.error) throw proc.error
+  return proc
+}
+const diff = '--- a/app.js\n+++ b/app.js\n@@ -1 +1 @@\n-old\n+new\n'
+test('CLI handles stdin, policy and invalid inputs', () => {
+  const q = invoke(
+    'diffreceipt',
+    ['--patch', '-', '--format', 'json', '--fail-on', 'unverified'],
+    undefined,
+    {},
+    diff,
+  )
+  assert.equal(q.status, 1, q.stderr)
+  assert.ok(JSON.parse(q.stdout).unverified)
+  assert.equal(
+    invoke('diffreceipt', ['--patch', '-', '--', 'node', '--test'], undefined, {}, diff).status,
+    2,
+  )
+  assert.equal(invoke('diffreceipt', ['--run', 'wat']).status, 2)
+  assert.match(invoke('diffreceipt', ['--help']).stdout, /--mode/)
+})
+test('CLI saves a real report and returns a failed test exit code', (t) => {
+  const r = fixture(t)
+  r.change()
+  const dir = temp(t)
+  const q = invoke(
+    'diffreceipt',
+    ['--out', dir, '--why', 'Fix defaults', '--', process.execPath, '-e', 'process.exit(13)'],
+    r.root,
+  )
+  assert.equal(q.status, 1, q.stderr)
+  const p = JSON.parse(fs.readFileSync(path.join(dir, 'review.json')))
+  assert.equal(p.repositories[0].checks[0].exitCode, 13)
+  assert.equal(p.intent, 'Fix defaults')
+})
+function action(t, extra = {}) {
+  const r = fixture(t)
+  r.change()
+  const head = r.commit('fix defaults')
+  const dir = temp(t),
+    output = path.join(dir, 'output'),
+    summary = path.join(dir, 'summary'),
+    event = path.join(dir, 'event')
+  fs.writeFileSync(
+    event,
+    JSON.stringify({
+      pull_request: { title: 'sample\n::error::text', head: { sha: head }, base: { sha: r.base } },
+    }),
+  )
+  const env = {
+    GITHUB_EVENT_PATH: event,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_STEP_SUMMARY: summary,
+    GITHUB_OUTPUT: output,
+    GITHUB_WORKSPACE: r.root,
+    RUNNER_TEMP: dir,
+    INPUT_TESTS: '[["node","--test","main.test.js"]]',
+    ...extra,
+  }
+  const proc = invoke('action', [], r.root, env)
+  const outputs = fs.existsSync(output)
+    ? Object.fromEntries(
+        fs
+          .readFileSync(output, 'utf8')
+          .trim()
+          .split('\n')
+          .map((s) => s.split(/=(.*)/s)),
+      )
+    : {}
+  return { proc, outputs, summary }
+}
+test('Action uses PR base/head, records a real passing suite and supplies all outputs', (t) => {
+  const { proc, outputs: o, summary } = action(t)
+  assert.equal(proc.status, 0, proc.stderr)
+  assert.equal(o.status, 'passed')
+  assert.equal(o.unverified, 'false')
+  assert.ok(/^[0-9a-f]{64}$/.test(o.digest))
+  assert.match(fs.readFileSync(summary, 'utf8'), /1 passed/)
+  assert.ok(!proc.stdout.includes('::error::'))
+  assert.equal(fs.readdirSync(o.path).length, 3)
+})
+test('Action writes reports before enforcing policy, even with failed commands', (t) => {
+  for (const [input, state] of [
+    ['[]', 'unverified'],
+    ['[["node","-e","process.exit(1)"]]', 'failed'],
+  ]) {
+    const { proc, outputs: o } = action(t, { INPUT_TESTS: input, 'INPUT_FAIL-ON': 'unverified' })
+    assert.equal(proc.status, 1, proc.stderr)
+    assert.equal(o.status, state)
+    assert.equal(o.unverified, 'true')
+    assert.ok(fs.existsSync(path.join(o.path, 'review.md')))
+  }
+})
+test('Action will not run commands on pull_request_target or with malformed test settings', (t) => {
+  assert.equal(action(t, { GITHUB_EVENT_NAME: 'pull_request_target' }).proc.status, 2)
+  assert.equal(action(t, { INPUT_TESTS: 'not JSON' }).proc.status, 2)
+})
+test('MCP stdio lists one read-only tool, rejects injected paths and test arguments', (t) => {
+  const r = fixture(t)
+  r.change()
+  const calls = [
+    ['initialize', { protocolVersion: '2025-11-25' }],
+    ['tools/list'],
+    ['tools/call', { name: 'review_diff', arguments: { why: 'Fix defaults' } }],
+    ['tools/call', { name: 'review_diff', arguments: { repo: '/tmp' } }],
+    ['tools/call', { name: 'review_diff', arguments: { commands: [['node']] } }],
+    ['ping'],
+  ]
+  const input =
+    calls
+      .map(([method, params], id) => JSON.stringify({ jsonrpc: '2.0', id, method, params }))
+      .join('\n') + '\n'
+  const q = invoke('mcp', ['--repo', r.root], r.root, {}, input)
+  assert.equal(q.status, 0, q.stderr)
+  const out = q.stdout
+    .trim()
+    .split('\n')
+    .map((s) => JSON.parse(s))
+  assert.equal(out.length, calls.length)
+  assert.equal(out[1].result.tools.length, 1)
+  assert.match(out[2].result.content[0].text, /main\.js/)
+  assert.match(out[2].result.content[0].text, /Unverified/)
+  assert.equal(out[3].error.code, -32602)
+  assert.equal(out[4].error.code, -32602)
+})

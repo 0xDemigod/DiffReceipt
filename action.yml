@@ -1,0 +1,42 @@
+name: DiffReceipt
+description: Review agent changes with risk hotspots, observed test results and an explicit unverified flag.
+author: UniqueOSS
+branding:
+  icon: file-text
+  color: gray-dark
+inputs:
+  base:
+    description: Git base revision. Defaults to PR base SHA, previous push SHA or HEAD^.
+    required: false
+  head:
+    description: Git endpoint. Defaults to PR head SHA or HEAD.
+    required: false
+  why:
+    description: Optional author-supplied reason. Defaults to the pull request title.
+    required: false
+  tests:
+    description: 'Trusted, static JSON argument arrays. Example [["node","--test"]]. No shell.'
+    default: '[]'
+    required: false
+  timeout:
+    description: Per-command timeout in seconds, at most 3600.
+    default: '120'
+    required: false
+  fail-on:
+    description: 'Use none, failed, unverified or high.'
+    default: failed
+    required: false
+outputs:
+  status:
+    description: passed, failed or unverified
+  unverified:
+    description: True unless tests passed against an aligned snapshot.
+  high:
+    description: Number of high-priority files.
+  path:
+    description: Absolute folder containing the HTML, Markdown and JSON pack.
+  digest:
+    description: SHA-256 snapshot identifier.
+runs:
+  using: node24
+  main: bin/action.js

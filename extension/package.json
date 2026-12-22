@@ -1,0 +1,112 @@
+{
+  "name": "diffreceipt",
+  "publisher": "uniqueoss",
+  "displayName": "DiffReceipt — Agent Code Review",
+  "version": "0.1.0",
+  "description": "Review AI coding changes with risk hotspots, real test evidence and an honest unverified flag. Works locally with Git.",
+  "license": "MIT",
+  "author": {
+    "name": "UniqueOSS"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "diff",
+    "review",
+    "agent",
+    "testing",
+    "git"
+  ],
+  "icon": "lib/icon.png",
+  "galleryBanner": {
+    "color": "#000000",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uniqueopensource/DiffReceipt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/uniqueopensource/DiffReceipt/issues"
+  },
+  "homepage": "https://github.com/uniqueopensource/DiffReceipt#readme",
+  "main": "./main.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "diffreceipt.review",
+        "category": "DiffReceipt",
+        "title": "Review Changes"
+      },
+      {
+        "command": "diffreceipt.staged",
+        "category": "DiffReceipt",
+        "title": "Review Staged Changes"
+      },
+      {
+        "command": "diffreceipt.compare",
+        "category": "DiffReceipt",
+        "title": "Compare with Branch or Commit"
+      },
+      {
+        "command": "diffreceipt.patch",
+        "category": "DiffReceipt",
+        "title": "Review Patch File"
+      },
+      {
+        "command": "diffreceipt.test",
+        "category": "DiffReceipt",
+        "title": "Run Tests and Review"
+      },
+      {
+        "command": "diffreceipt.export",
+        "category": "DiffReceipt",
+        "title": "Export Evidence Pack"
+      },
+      {
+        "command": "diffreceipt.copy",
+        "category": "DiffReceipt",
+        "title": "Copy PR Summary"
+      },
+      {
+        "command": "diffreceipt.quick",
+        "category": "DiffReceipt",
+        "title": "Quick Review",
+        "icon": "$(checklist)"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "diffreceipt.quick",
+          "when": "scmProvider == git && isWorkspaceTrusted",
+          "group": "navigation@90"
+        }
+      ]
+    }
+  },
+  "files": [
+    "main.js",
+    "lib/**",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ]
+}

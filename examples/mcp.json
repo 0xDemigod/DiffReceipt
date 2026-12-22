@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "diffreceipt": {
+      "command": "diffreceipt-mcp",
+      "args": ["--repo", "/absolute/path/to/your/project"]
+    }
+  }
+}

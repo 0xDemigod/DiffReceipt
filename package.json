@@ -1,0 +1,21 @@
+{
+  "name": "@uniqueoss/diffreceipt",
+  "version": "0.1.0",
+  "description": "Turn a Git diff into an offline evidence pack with review priorities, intent and observed test results.",
+  "bin": { "diffreceipt": "bin/diffreceipt.js", "diffreceipt-mcp": "bin/mcp.js" },
+  "main": "lib/index.js",
+  "engines": { "node": ">=20" },
+  "files": ["bin", "lib", "LICENSE", "README.md"],
+  "scripts": {
+    "test": "node --test test/diff.test.js test/checks.test.js test/integrations.test.js",
+    "demo": "node scripts/demo.js",
+    "build:extension": "node scripts/stage.js",
+    "test:editor": "node scripts/editor-test.js"
+  },
+  "publishConfig": { "access": "public" },
+  "license": "MIT",
+  "author": "UniqueOSS",
+  "keywords": ["git","agent","review","testing","mcp","github-actions"],
+  "repository": { "type":"git", "url":"https://github.com/uniqueopensource/DiffReceipt.git" },
+  "homepage": "https://github.com/uniqueopensource/DiffReceipt#readme"
+}

@@ -1,0 +1,103 @@
+name: Verify and package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm test
+      - run: npm run demo
+
+  package:
+    name: Test editor, Action and packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Exercise the Action on this commit
+        uses: ./
+        with:
+          base: HEAD^
+          head: HEAD
+          why: Review the changes in this commit
+          tests: '[["node","--test","test/diff.test.js"]]'
+          fail-on: unverified
+      - run: npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+      - run: node scripts/ui-test.js
+      - run: npm run build:extension
+      - name: Open DiffReceipt in VS Code
+        run: xvfb-run -a npm run test:editor
+      - name: Package and smoke-test the release files
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          (cd dist/extension && ../../tools/node_modules/.bin/vsce package --no-dependencies -o ../release/diffreceipt-0.1.0.vsix)
+          npm pack --pack-destination dist/release
+          npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund --ignore-scripts dist/release/*.tgz
+          "$RUNNER_TEMP/cli/node_modules/.bin/diffreceipt" --version
+          node scripts/demo.js dist/demo
+          cp dist/demo/review.html dist/release/DiffReceipt-example.html
+          (cd dist/release && sha256sum *.tgz *.vsix *.html > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: DiffReceipt
+          path: dist/release/
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: DiffReceipt
+          path: release
+      - name: Prepare a draft from the checked artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS
+          gh release create v0.1.0 --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'DiffReceipt 0.1.0' --notes-file - *.vsix *.tgz *.html SHA256SUMS <<'NOTES'
+          Stop reviewing your agent's code blind.
+
+          Review a Git diff, see why each file needs attention and check which tests ran. Missing, skipped or stale evidence stays unverified.
+
+          - **Editor** · Install the VSIX from Extensions → Install from VSIX, then run DiffReceipt: Quick Review.
+          - **CLI and MCP** · Install the downloaded package with `npm install -g ./uniqueoss-diffreceipt-0.1.0.tgz`.
+          - **GitHub Action** · Add `uses: uniqueopensource/DiffReceipt@v0.1.0` after checkout with full history.
+          - **Example** · Download the HTML report and open it locally to explore a real four-test run.
+
+          [Guide](https://github.com/uniqueopensource/DiffReceipt#readme) · [Workflow example](https://github.com/uniqueopensource/DiffReceipt/blob/v0.1.0/examples/pull-request.yml)
+          NOTES
