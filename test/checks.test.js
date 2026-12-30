@@ -139,6 +139,19 @@ test('summary parsers support common test formats and reject ambiguous noise', (
   assert.equal(counts('1 failed, 7 passed in 1.10s').failed, 1)
   assert.equal(counts('1 passed, 3 skipped in 5.2s').skipped, 3)
 })
+test('mocha summaries read passing, pending and failing together', () => {
+  const run = (text) => {
+    const c = counts(text)
+    return c && [c.format, c.passed, c.failed, c.skipped]
+  }
+  assert.deepEqual(run('\n  5 passing (10ms)\n\n'), ['Mocha', 5, 0, 0])
+  assert.deepEqual(run('\n  5 passing (2s)\n  2 pending\n\n'), ['Mocha', 5, 0, 2])
+  assert.deepEqual(run('\n  0 passing (3ms)\n  1 failing\n\n  1) a\n'), ['Mocha', 0, 1, 0])
+  assert.deepEqual(run('\n  5 passing (1m)\n  2 pending\n  1 failing\n\n  1) a\n'), ['Mocha', 5, 1, 2])
+  // Two packages in one command.
+  assert.deepEqual(run('  2 passing (4ms)\n\n  3 passing (9ms)\n  1 failing\n'), ['Mocha', 5, 1, 0])
+  assert.equal(run('3 passing cars (2ms)\nall 5 passing\n  4 passing tests\n  2 pending\n  1 failing'), null)
+})
 test('invalid command arrays and timeouts rejected before execution', async () => {
   for (const input of ['node --test', [[]], [['']], [[null]], [['a\0']], [['test', 123]]])
     assert.throws(() => checkCommands(input))
