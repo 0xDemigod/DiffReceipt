@@ -85,6 +85,9 @@ test('payment files are flagged in camelCase and separated names, unrelated name
     'src/APIInvoiceClient.cs',
     'payment_service.py',
     'src/billing/index.ts',
+    'src/CheckOut.js',
+    'src/checkOut/index.ts',
+    'src/checkout.js',
   ])
     assert.ok(billing(name), name)
   for (const name of ['src/RepaymentPlan.java', 'src/paymentless.ts', 'src/UserService.java', 'src/invoicing.py'])
