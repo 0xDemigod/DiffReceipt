@@ -204,3 +204,37 @@ test('bundle writes all three outputs, refuses overwrite, cleans partial writes'
   assert.deepEqual(fs.readdirSync(fresh).sort(), ['review.html', 'review.json', 'review.md'])
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(fresh, 'review.json'))), p)
 })
+test('report colors have WCAG AA contrast in the dark, light and print themes', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../lib/report.css'), 'utf8')
+  const colors = (block) =>
+    Object.fromEntries([...block.matchAll(/--([a-z]+): ([^;]+);/g)].map((m) => [m[1], m[2]]))
+  const root = (query) => css.slice(css.indexOf(query)).match(/:root \{([^}]*)\}/)[1]
+  const dark = colors(root(':root'))
+  const light = { ...dark, ...colors(root('@media print, (prefers-color-scheme: light)')) }
+  const print = { ...light, ...colors(root('@media print {')) }
+  assert.deepEqual(Object.keys(light), Object.keys(dark))
+  assert.notEqual(light.bg, dark.bg)
+  assert.equal(print.bg, 'white')
+  const rgb = (color) => {
+    const hex = color === 'white' ? 'fff' : color.slice(1)
+    return (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)).map((c) => parseInt(c, 16))
+  }
+  const mix = (a, b, part) => a.map((v, i) => v * part + b[i] * (1 - part))
+  const luminance = (c) => {
+    const [r, g, b] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+    return (x + 0.05) / (y + 0.05)
+  }
+  for (const [name, theme] of Object.entries({ dark, light, print })) {
+    for (const text of ['ink', 'muted', 'good', 'bad', 'warn', 'low'])
+      for (const back of ['bg', 'panel', 'hover']) {
+        const [t, b] = [rgb(theme[text]), rgb(theme[back])]
+        // A badge has 11% of its own color behind the text.
+        for (const behind of [b, mix(t, b, 0.11)])
+          assert.ok(contrast(t, behind) >= 4.5, `${name}: ${text} on ${back} is ${contrast(t, behind).toFixed(2)}`)
+      }
+  }
+})
