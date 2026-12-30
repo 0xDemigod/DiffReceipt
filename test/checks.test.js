@@ -6,6 +6,20 @@ const { review, gate } = require('../lib')
 const { checkCommands, counts, runCommand } = require('../lib/checks')
 const pass = [process.execPath, '--test', '--test-reporter=tap', 'main.test.js']
 const js = (source) => [process.execPath, '-e', source]
+test('verbose Go results count tests and subtests, not package summaries', () => {
+  const output = [
+    '=== RUN   TestRead',
+    '--- PASS: TestRead (0.01s)',
+    '--- FAIL: TestWrite (0.00s)',
+    '    --- SKIP: TestWrite/offline (0.00s)',
+    '    --- FAIL: TestWrite/local (0.00s)',
+    'FAIL\texample.org/store\t0.010s',
+  ].join('\r\n')
+  assert.deepEqual(counts(output), { format: 'Go', passed: 1, failed: 2, skipped: 1 })
+  assert.equal(counts('ok  example.org/store  0.01s'), null)
+  assert.equal(counts('--- PASS: TestIncomplete'), null)
+  assert.equal(counts('--- PASS: BenchmarkRead (0.01s)'), null)
+})
 const sample = (t) => {
   const r = fixture(t)
   r.change()
