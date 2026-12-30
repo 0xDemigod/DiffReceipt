@@ -41,7 +41,7 @@ The default output is a fresh temporary directory. Use `--out` to choose a new f
 
 | File | What to use it for |
 | --- | --- |
-| `review.html` | Filter by risk or file name, mark reviewed files, expand changed ranges and print the report. Review marks last for that session. |
+| `review.html` | Filter by risk or file name, mark reviewed files, expand changed ranges and print the report. The browser saves review marks for that exact snapshot, unless its storage is blocked. |
 | `review.md` | Copy the review order and command results into a pull request. |
 | `review.json` | Read file counts, changed ranges, signals, timestamps, snapshot identifiers and test results from CI. |
 
