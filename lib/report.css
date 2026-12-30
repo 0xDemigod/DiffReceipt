@@ -14,6 +14,22 @@
   --low: #afbcce;
   --hover: #181b1b;
 }
+/* The system theme decides. Paper is always light. */
+@media print, (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f5;
+    --panel: #fff;
+    --ink: #111;
+    --muted: #4a5055;
+    --border: #ccd1d0;
+    --good: #006643;
+    --bad: #a61a25;
+    --warn: #8c4c00;
+    --low: #445068;
+    --hover: #eceff0;
+  }
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -390,16 +406,8 @@ footer {
 }
 @media print {
   :root {
-    color-scheme: light;
     --bg: white;
-    --ink: #111;
     --panel: white;
-    --muted: #34383d;
-    --border: #ccc;
-    --bad: #a61a25;
-    --good: #006643;
-    --warn: #8c4c00;
-    --low: #445068;
   }
   main {
     padding: 0;
