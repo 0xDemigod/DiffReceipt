@@ -75,6 +75,24 @@ test('file heuristics identify migrations, payments, dependencies, APIs, tests a
   assert.equal(parsePatch(patch('lib/a.test.js', 'it.skip("x")'))[0].signals[0].key, 'tests')
   assert.equal(parsePatch(patch('README.md'))[0].kind, 'docs')
 })
+test('payment files are flagged in camelCase and separated names, unrelated names are not', () => {
+  const billing = (name) => parsePatch(patch(name))[0].signals.some((s) => s.key === 'billing')
+  for (const name of [
+    'src/PaymentService.java',
+    'src/paymentGateway.ts',
+    'src/UserPayments.kt',
+    'src/processRefund.js',
+    'src/APIInvoiceClient.cs',
+    'payment_service.py',
+    'src/billing/index.ts',
+    'src/CheckOut.js',
+    'src/checkOut/index.ts',
+    'src/checkout.js',
+  ])
+    assert.ok(billing(name), name)
+  for (const name of ['src/RepaymentPlan.java', 'src/paymentless.ts', 'src/UserService.java', 'src/invoicing.py'])
+    assert.ok(!billing(name), name)
+})
 test('HTML and Markdown keep untrusted paths and intent inert and omit source', async () => {
   const p = await review({
     patch: patch('a<img src=x onerror=1>.js', 'const password = "sensitiveFakeValue"'),
