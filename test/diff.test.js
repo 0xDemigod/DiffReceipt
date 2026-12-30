@@ -8,6 +8,13 @@ const { review, gate, save, markdown, html } = require('../lib')
 const { temp, fixture } = require('./support')
 const patch = (name, body = 'function allow() {}') =>
   '--- a/' + name + '\n+++ b/' + name + '\n@@ -1 +1 @@\n-old\n+' + body + '\n'
+test('access signals match whole words in camel-case paths', () => {
+  const access = (name) => parsePatch(patch('src/' + name))[0].signals.some((s) => s.key === 'access')
+  for (const name of ['userAuth.ts', 'useSession.ts', 'adminPermissions.go', 'AuthService.java', 'authorization.js', 'OAuth2.ts'])
+    assert.ok(access(name), name)
+  for (const name of ['author.js', 'bookAuthor.ts', 'sessionable.js'])
+    assert.ok(!access(name), name)
+})
 test('raw Git patch counts deletions and additions without claiming a test', async () => {
   const p = await review({ patch: patch('src/auth.ts') })
   assert.equal(p.status, 'unverified')
