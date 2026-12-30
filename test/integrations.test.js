@@ -48,6 +48,59 @@ test('CLI saves a real report and returns a failed test exit code', (t) => {
   assert.equal(p.repositories[0].checks[0].exitCode, 13)
   assert.equal(p.intent, 'Fix defaults')
 })
+test('project settings add signals and a policy, and never run tests by themselves', (t) => {
+  const r = fixture(t)
+  const run = (...args) => {
+    const q = invoke('diffreceipt', ['--format', 'json', ...args], r.root)
+    return { status: q.status, error: q.stderr, pack: q.stdout ? JSON.parse(q.stdout) : null }
+  }
+  r.put(
+    '.diffreceipt.json',
+    JSON.stringify({
+      paths: { billing: ['src/ledger/**'], secrets: ['*.vault'] },
+      failOn: 'high',
+      tests: [[process.execPath, '--test', '--test-reporter=tap', 'main.test.js']],
+    }),
+  )
+  r.commit('settings')
+  for (const name of ['src/ledger/a/b.js', 'src/ledgers.js', 'deep/down/my.vault']) r.put(name, 'x\n')
+  const first = run()
+  assert.equal(first.status, 1, first.error)
+  const signals = Object.fromEntries(first.pack.repositories[0].files.map((f) => [f.path, f.signals.map((s) => s.key) + ' ' + f.risk]))
+  assert.deepEqual(signals, {
+    'deep/down/my.vault': 'secrets high',
+    'src/ledger/a/b.js': 'billing high',
+    'src/ledgers.js': ' low',
+  })
+  assert.equal(first.pack.stats.high, 2)
+  assert.equal(first.pack.stats.commands, 0, 'tests need their own flag')
+  assert.equal(run('--fail-on', 'none').status, 0, 'a flag decides over the file')
+  const tested = run('--run-tests', '--fail-on', 'none')
+  assert.deepEqual([tested.pack.stats.commands, tested.pack.stats.passed], [1, 1])
+
+  for (const [text, reason] of [
+    ['{"failon":"high"}', /Unknown key "failon"/],
+    ['{"paths":{"money":["a"]}}', /Unknown signal "money"/],
+    ['{"paths":{"billing":"a"}}', /list of file patterns/],
+    ['{"failOn":"always"}', /failOn must be/],
+    ['{"tests":["npm test"]}', /argument arrays/],
+    ['[]', /JSON object/],
+    ['{', /not valid JSON/],
+  ]) {
+    r.put('.diffreceipt.json', text)
+    const q = run()
+    assert.equal(q.status, 2, text)
+    assert.match(q.error, reason)
+  }
+  fs.rmSync(path.join(r.root, '.diffreceipt.json'))
+  assert.equal(run('--fail-on', 'none').status, 0)
+  assert.match(run('--run-tests').error, /needs tests in the settings/)
+  assert.match(run('--config', 'missing.json').error, /not found/)
+  const dir = temp(t)
+  fs.writeFileSync(path.join(dir, 'other.json'), '{"paths":{"billing":["app.js"]}}')
+  const q = invoke('diffreceipt', ['--patch', '-', '--format', 'json', '--config', path.join(dir, 'other.json')], undefined, {}, diff)
+  assert.equal(JSON.parse(q.stdout).stats.high, 1, q.stderr)
+})
 function action(t, extra = {}) {
   const r = fixture(t)
   r.change()
