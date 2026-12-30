@@ -77,6 +77,21 @@ test('a clean index with staged edits can be tested', async (t) => {
   r.git('add', 'main.js')
   assert.equal((await review({ repos: r.repos, commands: [pass], mode: 'staged' })).status, 'passed')
 })
+test('Bun and Deno summaries include skipped and ignored tests', () => {
+  const bun = ' 2 pass\n 1 skip\n 1 todo\n 0 fail\n 1 expect() calls\nRan 4 tests across 1 file. [5.00ms]\n'
+  assert.deepEqual(counts('bun test v1.5.0 (9749a871a)\n\n' + bun), {
+    format: 'Bun', passed: 2, failed: 0, skipped: 2,
+  })
+  assert.equal(counts(bun.replace('0 fail', '1 fail')).failed, 1)
+  assert.equal(counts(' 2 pass\n 0 fail\n'), null)
+  const deno = 'steps ... ok (2ms)\n\nok | 3 passed (2 steps) | 0 failed | 1 ignored (9ms)\n'
+  assert.deepEqual(counts(deno), { format: 'Deno', passed: 3, failed: 0, skipped: 1 })
+  assert.deepEqual(
+    counts('FAILED | 3 passed (2 steps) | 1 failed | 1 ignored (3ms)\n\nerror: Test failed\n' + deno),
+    { format: 'Deno', passed: 6, failed: 1, skipped: 2 },
+  )
+  assert.equal(counts('ok | 1 passed | 0 failed | 3 filtered out (2ms)').skipped, 0)
+})
 test('dirty range checkout and historical head withhold execution', async (t) => {
   const r = sample(t)
   const head = r.commit('change')
