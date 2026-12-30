@@ -124,3 +124,6 @@ cd dist/extension
 ```
 
 The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. CI tests Linux, Windows and macOS. The Linux job also checks the tagged Action, downloads and verifies the published packages, and opens the installed extension in VS Code.
+
+<!-- CONTRIBUTORS:START -->
+<!-- CONTRIBUTORS:END -->
