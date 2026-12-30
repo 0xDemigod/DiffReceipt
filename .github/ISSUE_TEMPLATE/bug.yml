@@ -1,0 +1,66 @@
+name: Bug
+description: Something does not work as the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out real code, paths, tokens and names of customers.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Run `diffreceipt --version`, or look at the extension page in your editor.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where does it happen?
+      options:
+        - Command line
+        - Editor extension
+        - GitHub Action
+        - MCP server
+        - JavaScript
+        - Docker
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Your system and the output of `node --version` and `git --version`.
+      placeholder: Windows 11, Node 24.5, Git 2.47
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      description: The command you ran and what it printed.
+    validations:
+      required: true
+  - type: textarea
+    id: patch
+    attributes:
+      label: A safe sample patch
+      description: A small made-up patch that shows the problem, if it depends on the change. Try it with `diffreceipt --patch sample.patch --format markdown`.
+      render: diff
+      placeholder: |
+        --- a/app.js
+        +++ b/app.js
+        @@ -1 +1 @@
+        -old
+        +new
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send it
+      options:
+        - label: There are no secrets and no private code in this issue.
+          required: true
