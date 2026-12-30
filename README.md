@@ -115,7 +115,7 @@ The exit code is 0 when policy permits, 1 when policy blocks and 2 for tool or i
 ## Scope and privacy
 
 - Review up to 20 Git roots, 2,000 changed files, 16 MiB of combined diff and untracked input, and 20 commands per root. A repository needs an initial commit. Resolve conflicts first.
-- File paths and changed statements trigger review hints. These rules can miss risks or flag harmless code. Only the first 40 change ranges and eight added declarations per file appear in the summary. Review the full diff in Git.
+- File paths and changed statements trigger review hints. These rules can miss risks or flag harmless code. Files that a tool writes, such as `dist/` and `*.min.js`, are labelled as generated and still count. Set `linguist-generated` in `.gitattributes` to change that for a file. Only the first 40 change ranges and eight added declarations per file appear in the summary. Review the full diff in Git.
 - Tests and Git filters can execute local code. Only open trusted repositories. Ignored files, transient changes between observations, external services, submodule contents and unsaved buffers are outside the snapshot guarantee.
 - Packs omit raw source and test logs. They retain paths, declaration names, short command labels, intent and commit context. Redaction is best effort. Keep secrets out of arguments and inspect reports before sharing.
 - The snapshot digest identifies compared content. It cannot establish authorship or protect a report from later edits.
