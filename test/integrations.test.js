@@ -138,3 +138,79 @@ test('MCP stdio lists one read-only tool, rejects injected paths and test argume
   assert.equal(out[3].error.code, -32602)
   assert.equal(out[4].error.code, -32602)
 })
+// Loads the editor extension with a stand-in for VS Code that answers its questions.
+async function editor(t, settings, answers) {
+  const Module = require('node:module')
+  const load = Module._load
+  const asked = [],
+    commands = {}
+  const ask = (kind) => async (...args) => {
+    asked.push([kind, ...args])
+    const answer = answers[kind]
+    return typeof answer === 'function' ? answer(...args) : answer
+  }
+  const nothing = () => ({ dispose() {} })
+  const vscode = {
+    window: {
+      showQuickPick: ask('pick'),
+      showInputBox: ask('input'),
+      showWarningMessage: ask('warn'),
+      showErrorMessage: ask('error'),
+      withProgress: (_, run) => run(null, { onCancellationRequested: nothing, isCancellationRequested: false }),
+      createWebviewPanel: () => ({ webview: { onDidReceiveMessage: nothing }, onDidDispose: nothing, reveal() {}, dispose() {} }),
+    },
+    workspace: {
+      isTrusted: true,
+      workspaceFolders: [{ uri: { fsPath: settings.root } }],
+      getConfiguration: (section) => ({ get: (name) => settings[section + '.' + name] }),
+    },
+    commands: { registerCommand: (name, run) => ((commands[name] = run), nothing()) },
+    Uri: { joinPath: () => null },
+    ViewColumn: {},
+    ProgressLocation: {},
+  }
+  Module._load = (name, ...rest) =>
+    name === 'vscode' ? vscode : load(name.startsWith('./lib') ? path.resolve(__dirname, '../' + name) : name, ...rest)
+  const file = require.resolve('../extension/main.js')
+  try {
+    delete require.cache[file]
+    require(file).activate({ subscriptions: [], extensionUri: null })
+  } finally {
+    Module._load = load
+    delete require.cache[file]
+  }
+  return { asked, run: (name) => commands['diffreceipt.' + name]() }
+}
+test('editor settings give the default base and saved tests, and a saved test is still confirmed', async (t) => {
+  const r = fixture(t)
+  r.change()
+  const defaults = Object.fromEntries(
+    Object.entries(require('../extension/package.json').contributes.configuration.properties).map(([k, v]) => [k, v.default]),
+  )
+  const open = (settings, answers) => editor(t, { root: r.root, ...defaults, ...settings }, answers)
+
+  for (const [value, want] of [[undefined, 'origin/main'], ['origin/develop', 'origin/develop']]) {
+    const e = await open(value ? { 'diffreceipt.defaultBase': value } : {}, {})
+    await e.run('compare')
+    assert.equal(e.asked[0][1].value, want)
+  }
+  const mine = [process.execPath, '--test', '--test-reporter=tap', 'main.test.js']
+  const saved = { 'diffreceipt.testCommands': [mine] }
+  const no = await open(saved, { pick: (items) => items[0], warn: undefined, input: 'why' })
+  await no.run('test')
+  const [, items] = no.asked.find(([kind]) => kind === 'pick')
+  assert.deepEqual([items[0].args, items[1].label], [mine, 'node --test'])
+  const [, , dialog] = no.asked.find(([kind]) => kind === 'warn')
+  assert.equal(dialog.modal, true)
+  assert.ok(dialog.detail.includes(JSON.stringify(mine)))
+  assert.ok(!no.asked.some(([kind]) => kind === 'input'), 'stops when the command is not confirmed')
+
+  const yes = await open(saved, { pick: (items) => items[0], warn: 'Run tests', input: '' })
+  assert.deepEqual(await yes.run('test'), { status: 'passed', files: 1 })
+  const usual = await open({}, { pick: (items) => items[0], warn: undefined })
+  await usual.run('test')
+  assert.equal(usual.asked[0][1][0].label, 'node --test')
+  const wrong = await open({ 'diffreceipt.testCommands': ['npm test'] }, {})
+  await wrong.run('test')
+  assert.match(wrong.asked[0][1], /diffreceipt\.testCommands is not valid/)
+})
