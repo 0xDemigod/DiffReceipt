@@ -178,6 +178,24 @@ test('range resolves a merge base with separate commit context', async (t) => {
     2,
   )
 })
+test('credentials in the intent are hidden, ordinary addresses and hashes are not', async () => {
+  const x = (n) => 'a1B2c3D4e5'.repeat(5).slice(0, n)
+  const show = async (why) => (await review({ patch: patch('a.js'), why })).intent
+  assert.equal(await show('use glp' + 'at-' + x(20) + ' now'), 'use [hidden] now')
+  assert.equal(await show('use AIz' + 'a' + x(35) + ' now'), 'use [hidden] now')
+  assert.equal(await show('use ey' + 'J' + x(20) + '.ey' + 'J' + x(20) + '.' + x(30) + ' now'), 'use [hidden] now')
+  for (const kind of ['postgres', 'postgresql', 'mysql', 'mongodb+srv', 'redis', 'amqps'])
+    assert.equal(await show('from ' + kind + '://app:fake@pass@db.example.com/shop?ssl=1'), 'from ' + kind + '://[hidden]@db.example.com/shop?ssl=1')
+  assert.equal(await show('from redis://:fake12345@cache:6379/0'), 'from redis://[hidden]@cache:6379/0')
+  for (const text of [
+    'see https://example.com:8080/a?b=c and mail me@example.com',
+    'clone ssh://git@example.com:22/team/app.git',
+    'open postgres://db.example.com:5432/shop',
+    'revert 3f786850e387550fdab836ed7e6dc881de23001b',
+    'read eyJust.a.name',
+  ])
+    assert.equal(await show(text), text)
+})
 test('unknown revisions and option-like references rejected', async (t) => {
   const r = fixture(t)
   for (const base of ['unknown', '--help', 'foo\nbar', ''])
