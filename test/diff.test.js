@@ -43,6 +43,37 @@ test('invalid, incomplete and combined patches fail closed', async () => {
   await assert.rejects(review({ patch: patch('a'), commands: [['node', '--version']] }))
   await assert.rejects(review({ patch: ' '.repeat(16 * 1024 * 1024 + 1) }))
 })
+test('disabled tests are flagged in Go, Rust, Ruby, Python and JavaScript, similar code is not', () => {
+  const off = ([name, line]) => parsePatch(patch(name, line))[0].signals.some((s) => s.key === 'tests')
+  for (const v of [
+    ['a_test.go', '\tt.Skip("x")'],
+    ['a_test.go', '\tt.Skipf("on %s", os)'],
+    ['a_test.go', '\tb.SkipNow()'],
+    ['src/lib.rs', '    #[ignore]'],
+    ['src/lib.rs', '#[ignore = "slow"]'],
+    ['spec/a_spec.rb', '  xit "a" do'],
+    ['spec/a_spec.rb', "xdescribe 'a' do"],
+    ['tests/a.py', '    @unittest.skip("x")'],
+    ['tests/a.py', "@unittest.skipIf(sys.platform == 'win32', 'x')"],
+    ['tests/a.py', '@pytest.mark.skipif(True, reason="x")'],
+    ['a.test.js', "xit('a', () => {})"],
+    ['a.test.js', "test.todo('a')"],
+    ['a.test.js', "it.skip('a', () => {})"],
+  ])
+    assert.ok(off(v), v.join(' '))
+  for (const v of [
+    ['Page.cs', 'var rows = t.Skip(10).Take(5);'],
+    ['a_test.go', '\trows.Skip(10)'],
+    ['main.js', "exit('done')"],
+    ['main.js', 'process.exit(1)'],
+    ['main.js', 'maxit("a")'],
+    ['main.js', 'db.todo("a")'],
+    ['src/lib.rs', 'let ignore = true;'],
+    ['a.py', '@skipper(1)'],
+    ['a.py', 'skip("x")'],
+  ])
+    assert.ok(!off(v), v.join(' '))
+})
 test('quoted Git paths, octal UTF-8 and unusual separators', () => {
   const f = parsePatch(
     'diff --git "a/\\303\\251\\t.js" "b/\\303\\251\\t.js"\nold mode 100644\nnew mode 100755\n',
