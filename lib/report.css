@@ -190,7 +190,11 @@ summary,
 label {
   cursor: pointer;
 }
-button:hover,
+button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+button:not(:disabled):hover,
 select:hover,
 .row summary:hover {
   background: var(--hover);
@@ -406,6 +410,7 @@ footer {
   }
   .tools,
   .bar input,
+  .bar button,
   select,
   .buttons,
   .chev {
