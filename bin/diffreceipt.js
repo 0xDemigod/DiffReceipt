@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises')
 const { parseArgs } = require('node:util')
 const path = require('node:path')
-const { review, save, gate, markdown, html } = require('../lib')
+const { review, save, gate, markdown, html, sarif } = require('../lib')
 const { bounded, clean } = require('../lib/util')
 const usage = `DiffReceipt · review a coding agent's changes
 
@@ -23,7 +23,7 @@ const usage = `DiffReceipt · review a coding agent's changes
   --run JSON       One argument array such as '["node","--test"]', repeatable
   --timeout SEC    Per-command timeout, default 120, maximum 3600
   --out DIR        Save all three new files in DIR (never overwrites)
-  --format TYPE    summary (default, saves a pack), json, markdown or html
+  --format TYPE    summary (default, saves a pack), json, markdown, html or sarif
   --fail-on RULE   none, failed (default), unverified or high
   --version        Print version
 
@@ -65,7 +65,7 @@ async function main(args) {
   if (o.mode && o.staged) throw new Error('Choose either --staged or --mode.')
   if (o.direct && o.mode !== 'range') throw new Error('--direct requires --mode range.')
   const format = o.format || 'summary'
-  if (!['summary', 'json', 'markdown', 'html'].includes(format))
+  if (!['summary', 'json', 'markdown', 'html', 'sarif'].includes(format))
     throw new Error('Unknown format. Run diffreceipt --help.')
   const commands = (o.run || []).map((s) => {
     try {
@@ -95,6 +95,7 @@ async function main(args) {
   })
   const folder = o.out || format === 'summary' ? await save(p, o.out) : null
   if (format === 'json') console.log(JSON.stringify(p, null, 2))
+  else if (format === 'sarif') console.log(JSON.stringify(sarif(p), null, 2))
   else if (format === 'markdown') process.stdout.write(markdown(p))
   else if (format === 'html') process.stdout.write(html(p))
   else {
