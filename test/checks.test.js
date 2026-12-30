@@ -2,7 +2,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { fixture } = require('./support')
-const { review, gate } = require('../lib')
+const { review, gate, markdown } = require('../lib')
 const { checkCommands, counts, runCommand } = require('../lib/checks')
 const pass = [process.execPath, '--test', '--test-reporter=tap', 'main.test.js']
 const js = (source) => [process.execPath, '-e', source]
@@ -44,6 +44,30 @@ test('skipped, empty and unsupported suites never claim a pass', async (t) => {
   assert.equal(p.stats.skipped, 1)
   assert.equal(p.stats.commands, 3)
   assert.ok(p.repositories[0].checks.every((c) => c.state === 'unverified'))
+})
+test('Playwright summaries count every result, and a flaky test is not a clean pass', async (t) => {
+  const format = 'Playwright'
+  assert.deepEqual(counts('Running 5 tests using 1 worker\n\n  5 passed (3.2s)\n'), {
+    format, passed: 5, failed: 0, skipped: 0,
+  })
+  const flaky =
+    '  1 flaky\n    pw/a.spec.js:3:1 › flaky ─────────\n  1 skipped\n  2 passed (809ms)\n'
+  assert.deepEqual(counts(flaky), { format, passed: 2, failed: 0, skipped: 1, flaky: 1 })
+  const failed =
+    '  1 failed\n    pw/a.spec.js:4:21 › bad ─────────\n  1 interrupted\n    pw/b.spec.js:4:21 › slow ─────────\n  2 skipped\n  3 did not run\n  2 passed (1.4m)\n'
+  assert.deepEqual(counts(failed), { format, passed: 2, failed: 2, skipped: 5 })
+  assert.equal(counts('  1 failed\n    pw/a.spec.js:4:21 › bad ─────────\n').failed, 1)
+  assert.equal(counts('  3 skipped\n'), null)
+  assert.equal(counts('5 passed (3.2s)'), null)
+  const p = await review({
+    repos: sample(t).repos,
+    commands: [js('console.log("  1 flaky\\n    a.spec.js:3:1 › a\\n  2 passed (809ms)")')],
+  })
+  assert.equal(p.repositories[0].checks[0].state, 'unverified')
+  assert.equal(p.status, 'unverified')
+  assert.equal(p.repositories[0].gaps[0], 'Some tests passed only after a retry.')
+  assert.ok(!p.repositories[0].gaps.some((g) => g.includes('no recognized test summary')))
+  assert.match(markdown(p), /2 passed · 0 failed · 0 skipped · 1 flaky/)
 })
 test('mixed pass and skip leave evidence incomplete', async (t) => {
   const r = sample(t)
