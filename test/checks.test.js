@@ -144,3 +144,12 @@ test('invalid command arrays and timeouts rejected before execution', async () =
     assert.throws(() => checkCommands(input))
   await assert.rejects(review({ timeout: -5 }))
 })
+
+test('pytest summaries can start with deselected tests or reruns', () => {
+  assert.deepEqual(counts('=== 3 deselected, 2 passed in 0.1s ==='), {
+    format: 'pytest', passed: 2, failed: 0, skipped: 0,
+  })
+  assert.deepEqual(counts('1 rerun, 1 failed in 1.2s'), {
+    format: 'pytest', passed: 0, failed: 1, skipped: 0,
+  })
+})
