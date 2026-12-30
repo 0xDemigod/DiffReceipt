@@ -123,6 +123,20 @@ test('arguments are literal and logs and private arguments stay out of reports',
   assert.ok(!JSON.stringify(result).includes('my hidden output'))
   assert.ok(!result.command.includes('fake_private_key'))
 })
+test('dotnet test summaries add several projects together', () => {
+  const line = (word, failed, passed, skipped) =>
+    `${word}!  - Failed: ${String(failed).padStart(5)}, Passed: ${String(passed).padStart(5)}, Skipped: ${String(skipped).padStart(5)}, Total: ${String(failed + passed + skipped).padStart(5)}, Duration: 12 ms - App.Tests.dll (net8.0)`
+  const run = (...rows) => {
+    const c = counts('Starting test execution, please wait...\r\n\r\n' + rows.join('\r\n') + '\r\n')
+    return c && [c.format, c.passed, c.failed, c.skipped]
+  }
+  assert.deepEqual(run(line('Passed', 0, 5, 0)), ['dotnet test', 5, 0, 0])
+  assert.deepEqual(run(line('Failed', 1, 3, 1)), ['dotnet test', 3, 1, 1])
+  assert.deepEqual(run(line('Skipped', 0, 0, 2)), ['dotnet test', 0, 0, 2])
+  assert.deepEqual(run(line('Passed', 0, 5, 1), line('Failed', 2, 7, 0)), ['dotnet test', 12, 2, 1])
+  assert.deepEqual(run('Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5'), ['dotnet test', 5, 0, 0])
+  assert.equal(run('Passed! The build is ready.'), null)
+})
 test('summary parsers support common test formats and reject ambiguous noise', () => {
   for (const text of [
     '# tests 2\n# pass 2\n# fail 0',
