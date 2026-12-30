@@ -106,6 +106,37 @@ test('Action writes reports before enforcing policy, even with failed commands',
     assert.ok(fs.existsSync(path.join(o.path, 'review.md')))
   }
 })
+test('MCP reviews a branch against a base, and refuses anything that is not a revision', (t) => {
+  const r = fixture(t)
+  r.git('checkout', '-qb', 'feature')
+  r.put('added.js', 'one\n')
+  r.commit('Add a file')
+  r.put('local.js', 'not committed\n')
+  const calls = [
+    { base: 'main' },
+    { base: '--output=/tmp/x' },
+    { base: 'main; ls' },
+    { base: '' },
+    { base: 'missing' },
+    { base: 'main', staged: true },
+    { base: 5 },
+    { base: 'main', head: 'HEAD' },
+    { base: 'main', repo: '/tmp' },
+    {},
+  ]
+  const input = calls
+    .map((args, id) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'review_diff', arguments: args } }) + '\n')
+    .join('')
+  const q = invoke('mcp', ['--repo', r.root], r.root, {}, input)
+  const out = q.stdout.trim().split('\n').map((s) => JSON.parse(s))
+  const text = (i) => out[i].result.content[0].text
+  assert.match(text(0), /added\.js/)
+  assert.ok(!text(0).includes('local.js'))
+  for (const i of [1, 2, 3, 4]) assert.equal(out[i].result.isError, true, JSON.stringify(calls[i]))
+  for (const i of [5, 6, 7, 8]) assert.equal(out[i].error.code, -32602, JSON.stringify(calls[i]))
+  assert.match(text(9), /local\.js/)
+  assert.ok(!text(9).includes('added.js'))
+})
 test('Action will not run commands on pull_request_target or with malformed test settings', (t) => {
   assert.equal(action(t, { GITHUB_EVENT_NAME: 'pull_request_target' }).proc.status, 2)
   assert.equal(action(t, { INPUT_TESTS: 'not JSON' }).proc.status, 2)
