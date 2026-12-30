@@ -99,6 +99,20 @@ test('a missing executable is a failed check with a machine-readable reason', as
   assert.equal(p.status, 'failed')
   assert.equal(p.repositories[0].checks[0].error, 'ENOENT')
 })
+test('cargo-nextest summaries count failed and timed out tests', () => {
+  const run = (line) => {
+    const c = counts('   Compiling demo v0.1.0\n------------\n' + line + '\n')
+    return c && [c.format, c.passed, c.failed, c.skipped]
+  }
+  assert.deepEqual(run('     Summary [   0.006s] 2 tests run: 2 passed, 4 skipped'), ['cargo-nextest', 2, 0, 4])
+  assert.deepEqual(run('     Summary [   0.012s] 1 test run: 1 passed (1 flaky), 5 skipped'), ['cargo-nextest', 1, 0, 5])
+  assert.deepEqual(run('     Summary [   1.011s] 5 tests run: 2 passed, 2 failed, 1 timed out, 1 skipped'), ['cargo-nextest', 2, 3, 1])
+  assert.deepEqual(run('     Summary [   0.014s] 3/5 tests run: 2 passed, 1 failed, 1 skipped'), ['cargo-nextest', 2, 1, 1])
+  assert.deepEqual(run('     Summary [   2.500s] 4 tests run: 2 passed (1 slow, 1 leaky), 1 failed, 1 exec failed, 0 skipped'), ['cargo-nextest', 2, 2, 0])
+  assert.deepEqual(run('5 tests run: 5 passed, 0 skipped'), ['cargo-nextest', 5, 0, 0])
+  assert.equal(run(' Nextest run ID b446b057 with nextest profile: default'), null)
+  assert.equal(run('warning: 2/5 tests were not run due to test failure'), null)
+})
 test('a timeout and user cancellation terminate the command', async (t) => {
   const r = sample(t),
     wait = js('setTimeout(()=>{},20000)')
