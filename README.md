@@ -122,6 +122,8 @@ The exit code is 0 when policy permits, 1 when policy blocks and 2 for tool or i
 
 ## Development
 
+See [CONTRIBUTING](CONTRIBUTING.md) for the setup, the tests and how to open a pull request.
+
 Run `npm test` with Node.js 20 or newer. To build the editor package on Node.js 24.5 or newer, run the following from the repository root.
 
 ```sh
