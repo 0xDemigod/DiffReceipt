@@ -5,6 +5,8 @@ const { parseArgs } = require('node:util')
 const path = require('node:path')
 const { review, save, gate, markdown, html } = require('../lib')
 const { bounded, clean } = require('../lib/util')
+const { readConfig } = require('../lib/config')
+const { repository } = require('../lib/git')
 const usage = `DiffReceipt · review a coding agent's changes
 
   diffreceipt [options] [-- executable args...]
@@ -25,6 +27,8 @@ const usage = `DiffReceipt · review a coding agent's changes
   --out DIR        Save all three new files in DIR (never overwrites)
   --format TYPE    summary (default, saves a pack), json, markdown or html
   --fail-on RULE   none, failed (default), unverified or high
+  --config FILE    Settings, default .diffreceipt.json in the first Git root
+  --run-tests      Also run the test commands from the settings
   --version        Print version
 
 Commands run in each reviewed Git root. Use only trusted checkouts.
@@ -50,12 +54,12 @@ async function main(args) {
     args: cut < 0 ? args : args.slice(0, cut),
     options: {
       ...Object.fromEntries(
-        ['mode', 'base', 'head', 'patch', 'why', 'timeout', 'out', 'format', 'fail-on'].map((k) => [
+        ['mode', 'base', 'head', 'patch', 'why', 'timeout', 'out', 'format', 'fail-on', 'config'].map((k) => [
           k,
           { type: 'string' },
         ]),
       ),
-      ...Object.fromEntries(['staged', 'direct', 'version', 'help'].map((k) => [k, { type: 'boolean' }])),
+      ...Object.fromEntries(['staged', 'direct', 'version', 'help', 'run-tests'].map((k) => [k, { type: 'boolean' }])),
       repo: { type: 'string', multiple: true },
       run: { type: 'string', multiple: true },
     },
@@ -76,6 +80,18 @@ async function main(args) {
   })
   if (cut >= 0) commands.push(args.slice(cut + 1))
   gate({}, o['fail-on'])
+  // An imported patch has no project, so only a file that is named counts there.
+  const config =
+    o.patch === undefined
+      ? await readConfig(await repository(o.repo?.[0] || process.cwd()), o.config)
+      : o.config
+        ? await readConfig(null, o.config)
+        : null
+  if (o['run-tests']) {
+    if (!config?.tests.length) throw new Error('--run-tests needs tests in the settings.')
+    commands.push(...config.tests)
+  }
+  const policy = o['fail-on'] ?? config?.failOn
   const ctrl = new AbortController()
   const abort = () => ctrl.abort()
   process.once('SIGINT', abort)
@@ -89,6 +105,7 @@ async function main(args) {
     patch: o.patch !== undefined ? await patchFrom(o.patch) : undefined,
     name: o.patch && o.patch !== '-' ? path.basename(o.patch) : 'Imported patch',
     why: o.why,
+    paths: config?.paths,
     commands,
     timeout: Number(o.timeout ?? 120) * 1000,
     signal: ctrl.signal,
@@ -117,7 +134,7 @@ async function main(args) {
     }
     console.log(clean(path.join(folder, 'review.html')))
   }
-  if (gate(p, o['fail-on'])) process.exitCode = 1
+  if (gate(p, policy)) process.exitCode = 1
   if (ctrl.signal.aborted) process.exitCode = 130
 }
 main(process.argv.slice(2)).catch((e) => {
