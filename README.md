@@ -139,7 +139,7 @@ The editor integration test opens a temporary VS Code workspace. On headless Lin
 <h2>Contributors <a href="https://github.com/uniqueopensource/DiffReceipt/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/count.svg" alt="3" height="20" align="top"/></a></h2>
 <p>
   <a href="https://github.com/KPhanindraReddy" title="KPhanindraReddy"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/kphanindrareddy.svg" width="40" height="40" alt="KPhanindraReddy"/></a>
-  <a href="https://github.com/ame-ml-ai" title="ame-ml-ai"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/ame-ml-ai.svg" width="40" height="40" alt="ame-ml-ai"/></a>
   <a href="https://github.com/durgeshmatam" title="durgeshmatam"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/durgeshmatam.svg" width="40" height="40" alt="durgeshmatam"/></a>
+  <a href="https://github.com/ame-ml-ai" title="ame-ml-ai"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/ame-ml-ai.svg" width="40" height="40" alt="ame-ml-ai"/></a>
 </p>
 <!-- CONTRIBUTORS:END -->
