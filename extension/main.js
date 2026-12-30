@@ -24,14 +24,28 @@ async function rootsForReview() {
   )
   return pick?.map((x) => x.description)
 }
+// Settings can come from the opened project, so a command from there is confirmed like any other.
+const setting = (name) => workspace.getConfiguration('diffreceipt').get(name)
 async function selectTests(roots) {
+  const saved = setting('testCommands') || []
+  try {
+    checkCommands(saved)
+  } catch (e) {
+    throw new Error('The setting diffreceipt.testCommands is not valid. ' + e.message)
+  }
+  const show = (args) => args.map((a) => (/^[\w./:@=-]+$/.test(a) ? a : JSON.stringify(a))).join(' ')
+  const items = [
+    ...saved.map((args) => ({ label: show(args), description: 'From your settings', args })),
+    ...['node --test', 'npm test', 'python -m pytest -q', 'cargo test'].map((s) => ({ label: s, args: s.split(' ') })),
+    { label: 'Custom argument array…' },
+  ]
   const choice = await window.showQuickPick(
-    ['node --test', 'npm test', 'python -m pytest -q', 'cargo test', 'Custom argument array…'],
+    items,
     { placeHolder: 'Choose a test command to run in the selected Git roots' },
   )
   if (!choice) return
-  let args
-  if (choice.startsWith('Custom')) {
+  let args = choice.args
+  if (!args) {
     const value = await window.showInputBox({
       title: 'Test arguments (JSON)',
       value: '["node","--test"]',
@@ -43,7 +57,7 @@ async function selectTests(roots) {
     } catch {
       throw new Error('Use a JSON array of strings.')
     }
-  } else args = choice.split(' ')
+  }
   checkCommands([args])
   const ok = await window.showWarningMessage(
     'Run tests in ' + roots.length + ' repositories?',
@@ -79,7 +93,7 @@ async function optionsFor(kind) {
   if (kind === 'compare') {
     opts.base = await window.showInputBox({
       title: 'Compare the current HEAD to a base revision',
-      value: 'origin/main',
+      value: setting('defaultBase') || 'origin/main',
       prompt: 'Branch, tag or commit. Local edits are excluded.',
     })
     if (!opts.base) return

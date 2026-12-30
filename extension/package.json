@@ -49,6 +49,29 @@
     }
   },
   "contributes": {
+    "configuration": {
+      "title": "DiffReceipt",
+      "properties": {
+        "diffreceipt.defaultBase": {
+          "type": "string",
+          "default": "origin/main",
+          "description": "The branch, tag or commit that Compare with Branch or Commit suggests."
+        },
+        "diffreceipt.testCommands": {
+          "type": "array",
+          "default": [],
+          "maxItems": 20,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "markdownDescription": "Test commands that Run Tests and Review offers first. Each one is a list of arguments, such as `[\"npm\", \"run\", \"test:unit\"]`. You still confirm a command before it runs."
+        }
+      }
+    },
     "commands": [
       {
         "command": "diffreceipt.review",

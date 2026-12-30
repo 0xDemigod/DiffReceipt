@@ -20,6 +20,20 @@ For staged changes, use **Review Staged Changes**. **Compare with Branch or Comm
 
 DiffReceipt uses Git on disk. Save edits first. It includes untracked files unless Git ignores them. It does not send the diff to a hosted service. Reports include paths, declaration names, intent, command labels and commit metadata. Review them before sharing. Treat Git repositories and any tests you run as trusted code.
 
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| `diffreceipt.defaultBase` | The base that **Compare with Branch or Commit** suggests. The default is `origin/main`. |
+| `diffreceipt.testCommands` | Test commands that **Run Tests and Review** offers first, each as a list of arguments. |
+
+```json
+"diffreceipt.defaultBase": "origin/develop",
+"diffreceipt.testCommands": [["npm", "run", "test:unit"], ["go", "test", "./...", "-v"]]
+```
+
+A saved command never runs by itself. You choose it and confirm the exact arguments and folders each time.
+
 ## Requirements and help
 
 Requires Git and a trusted workspace with an existing commit. Test tools must be on the extension host's PATH. Works with local Git changes from any coding assistant. Review up to 20 roots, 2,000 files and 16 MiB per pack.
