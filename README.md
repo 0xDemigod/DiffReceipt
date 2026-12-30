@@ -136,8 +136,9 @@ cd dist/extension
 The editor integration test opens a temporary VS Code workspace. On headless Linux, prefix that test with `xvfb-run -a`. CI tests Linux, Windows and macOS. The Linux job also checks the tagged Action, downloads and verifies the published packages, and opens the installed extension in VS Code.
 
 <!-- CONTRIBUTORS:START -->
-<h2>Contributors <a href="https://github.com/uniqueopensource/DiffReceipt/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/count.svg" alt="1" height="20" align="top"/></a></h2>
+<h2>Contributors <a href="https://github.com/uniqueopensource/DiffReceipt/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/count.svg" alt="2" height="20" align="top"/></a></h2>
 <p>
   <a href="https://github.com/KPhanindraReddy" title="KPhanindraReddy"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/kphanindrareddy.svg" width="40" height="40" alt="KPhanindraReddy"/></a>
+  <a href="https://github.com/ame-ml-ai" title="ame-ml-ai"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/ame-ml-ai.svg" width="40" height="40" alt="ame-ml-ai"/></a>
 </p>
 <!-- CONTRIBUTORS:END -->
