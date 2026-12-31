@@ -185,6 +185,16 @@ h3 {
 .bar {
   margin: 32px 0 14px;
 }
+kbd {
+  font: inherit;
+  color: var(--ink);
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.keys {
+  margin-bottom: 14px;
+}
 .spacer {
   flex: 1;
 }
@@ -421,6 +431,7 @@ footer {
   .bar button,
   select,
   .buttons,
+  .keys,
   .chev {
     display: none;
   }
