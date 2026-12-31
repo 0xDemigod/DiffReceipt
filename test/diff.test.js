@@ -62,6 +62,52 @@ test('review detects risky statements with correct original and new lines', () =
     ],
   )
 })
+test('added declarations include Go methods, arrow functions and restricted Rust functions', () => {
+  const names = (...added) =>
+    parsePatch(
+      `--- /dev/null\n+++ b/src/a.ts\n@@ -0,0 +1,${added.length} @@\n${added.map((l) => '+' + l + '\n').join('')}`,
+    )[0].symbols
+  assert.deepEqual(names('func (s *Server) Handle(w http.ResponseWriter) {'), ['Handle'])
+  assert.deepEqual(names('func (Server) Close() error {', 'func Plain() {'), ['Close', 'Plain'])
+  assert.deepEqual(names('export const handler = async () => {'), ['handler'])
+  assert.deepEqual(
+    names(
+      'const add = (a, b = next()) => a + b',
+      '  let twice = n => n * 2',
+      'export const load: Loader = async (id: string): Promise<User> => {',
+      'const same = <T>(x: T) => x',
+      'const $el = () => {}',
+    ),
+    ['add', 'twice', 'load', 'same', '$el'],
+  )
+  assert.deepEqual(names('pub(crate) fn foo() {', 'pub(in crate::a) struct Bar;', 'pub fn baz() {'), ['foo', 'Bar', 'baz'])
+  // A function inside a value is not a declaration.
+  assert.deepEqual(
+    names(
+      'const ids = users.map((u) => u.id)',
+      'const all = (await load()).filter((x) => x)',
+      'const total = 5',
+      'handler = () => {}',
+      '// const old = () => {}',
+    ),
+    [],
+  )
+  const many = Array.from({ length: 12 }, (_, i) => `const f${i} = () => ${i}`)
+  assert.equal(names(...many).length, 8)
+})
+test('long lines are read quickly', () => {
+  for (const line of [
+    'const a = (' + '('.repeat(4000),
+    'const a' + ' '.repeat(4000) + '=',
+    'const a: ' + ':'.repeat(4000),
+    'func (' + ' '.repeat(4000),
+    'const a = (' + 'x()'.repeat(1300),
+  ]) {
+    const start = performance.now()
+    parsePatch(patch('src/a.ts', line))
+    assert.ok(performance.now() - start < 200, line.slice(0, 20))
+  }
+})
 test('file heuristics identify migrations, payments, dependencies, APIs, tests and automation', () => {
   for (const [k, v] of Object.entries({
     'db/migrations/01.sql': 'data',
