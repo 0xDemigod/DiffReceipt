@@ -162,7 +162,7 @@ test('Maven Surefire counts the final summary once, excluding per-class timings'
   assert.equal(counts('Tests run: 1, Failures: 1, Errors: 1, Skipped: 0'), null)
   assert.equal(counts('Tests run: 9007199254740992, Failures: 0, Errors: 0, Skipped: 0'), null)
 })
-test('Maven Surefire uses only the final totals across modules and includes errors', () => {
+test('Maven Surefire sums module totals and counts errors as failures', () => {
   const output = [
     '[INFO] Building core',
     '[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0',
@@ -171,10 +171,21 @@ test('Maven Surefire uses only the final totals across modules and includes erro
     '[ERROR] Tests run: 5, Failures: 1, Errors: 2, Skipped: 1',
     '[INFO] BUILD FAILURE',
   ].join('\n')
-  assert.deepEqual(counts(output), { format: 'Maven Surefire', passed: 1, failed: 3, skipped: 1 })
+  assert.deepEqual(counts(output), { format: 'Maven Surefire', passed: 3, failed: 3, skipped: 1 })
 })
-test('Maven Surefire needs a complete final summary to verify a successful command', async () => {
+test('Maven Surefire retains earlier failures when the last module passes', () => {
+  const output = [
+    '[ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0',
+    '[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0',
+  ].join('\n')
+  assert.deepEqual(counts(output), { format: 'Maven Surefire', passed: 3, failed: 1, skipped: 0 })
+})
+test('Maven Surefire needs valid totals for every module to verify a successful command', async () => {
   const summary = 'Tests run: 5, Failures: 0, Errors: 0, Skipped: 0'
+  assert.equal(counts('Tests run: 2, Failures: 0\n' + summary), null)
+  assert.equal(counts('Tests run: 1, Failures: 1, Errors: 0, Skipped: 1\n' + summary), null)
+  assert.equal(counts('Tests run: 9007199254740991, Failures: 0, Errors: 0, Skipped: 0\n' + summary), null)
+  assert.equal(counts(summary + '\n' + summary + ', Time elapsed: 1 s -- in AppTest'), null)
   const run = (output) =>
     runCommand(process.cwd(), js('console.log(' + JSON.stringify(output) + ')'), 5000)
   const result = await run(summary)
