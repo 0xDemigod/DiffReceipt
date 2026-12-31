@@ -104,7 +104,7 @@ Pass one program and its arguments after `--`, or repeat `--run '["node","--test
 
 | State | Meaning |
 | --- | --- |
-| `passed` | All selected commands returned zero, reported positive test counts with no known failures or skips, and the compared snapshot stayed consistent. |
+| `passed` | All selected commands returned zero, reported positive test counts with no known failures, skips or flaky tests, and the compared snapshot stayed consistent. |
 | `unverified` | No evidence, empty or imported diff, misaligned checkout, skipped tests, unsupported summary, zero tests or changes during checks. |
 | `failed` | A command failed, reported a failing test, timed out or could not run. The unverified flag also stays true. |
 
