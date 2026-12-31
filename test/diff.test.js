@@ -319,6 +319,48 @@ test('unknown revisions and option-like references rejected', async (t) => {
   for (const base of ['unknown', '--help', 'foo\nbar', ''])
     await assert.rejects(review({ repos: r.repos, mode: 'range', base }))
 })
+test('secrets are found by their prefix and without quotes, and never shown', async () => {
+  // Fake values, put together here so that no scanner takes them for real ones.
+  const x = (n) => 'a1B2c3D4e5'.repeat(5).slice(0, n)
+  const found = (name, line) => parsePatch(patch(name, line))[0].signals.some((s) => s.key === 'secrets')
+  for (const value of [
+    'ghp' + '_' + x(36),
+    'github' + '_pat_' + x(30),
+    'glp' + 'at-' + x(20),
+    'AKI' + 'A' + 'ABCD1234'.repeat(2),
+    'AIz' + 'a' + x(35),
+    'xox' + 'b-' + x(20),
+    'npm' + '_' + x(36),
+    'sk' + '-ant-' + x(24),
+    'sk' + '_live_' + x(24),
+  ]) {
+    assert.ok(found('src/main.js', 'const other = "' + value + '"'), value.slice(0, 6))
+    const p = await review({ patch: patch('src/main.js', 'function a() {} // ' + value) })
+    assert.equal(p.stats.high, 1)
+    for (const doc of [html(p), markdown(p), JSON.stringify(p)]) assert.ok(!doc.includes(value))
+  }
+  for (const [name, line] of [
+    ['app.env', 'API_KEY=fake12345'],
+    ['run.sh', 'export DB_PASSWORD=fake12345'],
+    ['Dockerfile', 'ENV NPM_TOKEN=fake12345'],
+    ['config.yml', '  password: fake12345'],
+    ['config.yaml', '- client-secret: fake12345'],
+  ])
+    assert.ok(found(name, line), line)
+  for (const [name, line] of [
+    ['app.env', 'API_KEY=$OTHER_KEY'],
+    ['app.env', 'API_KEY=<your-key-here>'],
+    ['app.env', 'API_KEY='],
+    ['app.env', 'TOKENIZER=fast-tokenizer'],
+    ['config.yml', '  password: ${{ secrets.DB_PASSWORD }}'],
+    ['config.yml', '  secretName: database-login'],
+    ['src/main.ts', '  token: TokenType'],
+    ['src/main.ts', 'const token = readToken()'],
+    ['src/main.ts', 'const id = "3f786850e387550fdab836ed7e6dc881de23001b"'],
+    ['src/main.ts', 'task-sk-antelope'],
+  ])
+    assert.ok(!found(name, line), line)
+})
 test('multiple roots retain separate files and separate status', async (t) => {
   const a = fixture(t),
     b = fixture(t)
