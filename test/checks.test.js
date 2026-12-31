@@ -108,6 +108,22 @@ test('empty change does not execute tests', async (t) => {
   assert.equal(p.status, 'unverified')
   assert.equal(p.stats.commands, 0)
 })
+test('PHPUnit summaries count errors, failures, skipped and incomplete tests', () => {
+  const format = 'PHPUnit'
+  assert.deepEqual(counts('Time: 00:00, Memory: 14.00 MB\n\nOK (2 tests, 3 assertions)\n'), {
+    format, passed: 2, failed: 0, skipped: 0,
+  })
+  assert.equal(counts('OK (1 test, 1 assertion)').passed, 1)
+  const failed =
+    'ERRORS!\nTests: 7, Assertions: 3, Errors: 1, Failures: 1, Warnings: 1, Skipped: 1, Incomplete: 1, Risky: 1.\n'
+  assert.deepEqual(counts(failed), { format, passed: 3, failed: 2, skipped: 2 })
+  const skipped = 'OK, but some tests were skipped!\nTests: 2, Assertions: 1, Skipped: 1.\n'
+  assert.deepEqual(counts(skipped), { format, passed: 1, failed: 0, skipped: 1 })
+  // Several suites in one run.
+  assert.deepEqual(counts(failed + '\nOK (2 tests, 3 assertions)\n'), { format, passed: 5, failed: 2, skipped: 2 })
+  assert.equal(counts('OK (looks fine)'), null)
+  assert.equal(counts('OK, but some tests were skipped!'), null)
+})
 test('a missing executable is a failed check with a machine-readable reason', async (t) => {
   const p = await review({ repos: sample(t).repos, commands: [['not-a-diffreceipt-program-83463']] })
   assert.equal(p.status, 'failed')
