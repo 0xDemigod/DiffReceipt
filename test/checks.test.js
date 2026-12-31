@@ -130,6 +130,66 @@ test('Bun and Deno summaries include skipped and ignored tests', () => {
   )
   assert.equal(counts('ok | 1 passed | 0 failed | 3 filtered out (2ms)').skipped, 0)
 })
+test('Flutter and Dart read the last test summary rather than cumulative progress', () => {
+  const format = 'Flutter / Dart'
+  const passed = '00:03 +19: All tests passed!'
+  const failed = '00:07 +63 -1: Some tests failed.'
+  assert.deepEqual(counts(passed), { format, passed: 19, failed: 0, skipped: 0 })
+  assert.equal(counts(failed + '\n' + passed), null)
+  assert.deepEqual(counts(passed + '\r' + passed), { format, passed: 19, failed: 0, skipped: 0 })
+  assert.deepEqual(counts('00:02 +5 ~1: All tests passed!'), { format, passed: 5, failed: 0, skipped: 1 })
+  assert.deepEqual(counts('00:02 +0: All tests skipped.'), { format, passed: 0, failed: 0, skipped: 0 })
+  assert.deepEqual(counts('00:02 +1: some unrelated log message\n# tests 2\n# pass 2\n# fail 0'), {
+    format: 'TAP / Node', passed: 2, failed: 0, skipped: 0,
+  })
+
+  assert.deepEqual(counts('00:00 +0: loading test/example_test.dart\n' + failed + '\r\n'), {
+    format, passed: 63, failed: 1, skipped: 0,
+  })
+  assert.deepEqual(counts('\r00:00 +0: loading test/example_test.dart   \r\x1b[32m00:03 +19\x1b[0m: All tests passed!    \r\n'), {
+    format, passed: 19, failed: 0, skipped: 0,
+  })
+  assert.deepEqual(counts('00:01 +4 ~1: 1 skipped test.\n00:02 +5 ~1: All other tests passed!'), {
+    format, passed: 5, failed: 0, skipped: 1,
+  })
+  assert.deepEqual(counts('00:02 +5 ~1 -1: Some tests failed.\n\nFailing tests:\n  test/example_test.dart: one'), {
+    format, passed: 5, failed: 1, skipped: 1,
+  })
+  assert.deepEqual(counts('00:02 +0 ~6: All tests skipped.'), {
+    format, passed: 0, failed: 0, skipped: 6,
+  })
+  assert.deepEqual(counts('100:59 +5: All tests passed! (2 flaky)'), {
+    format, passed: 5, failed: 0, skipped: 0, flaky: 2,
+  })
+})
+test('Flutter and Dart unfinished or inconsistent runs do not report a pass', async (t) => {
+  const passed = '00:03 +19: All tests passed!'
+  const incomplete = '00:00 +0: loading test/example_test.dart\r00:01 +1: test is still running'
+  for (const text of [
+    incomplete,
+    passed + '\n' + incomplete,
+    passed + '\r00:04 +20: another test',
+    passed + '\r00:04 +20: ',
+    passed + '\nNo tests ran.',
+    passed + '\nTest run interrupted.',
+    passed + '\nCaught SIGINT',
+    '00:02 +2 -1: All tests passed!',
+    '00:02 +0: All tests passed!',
+    '00:02 +9007199254740991 ~1: All other tests passed!',
+    '00:02 +1: All tests passed! (2 flaky)',
+  ]) assert.equal(counts(text), null, text)
+  const p = await review({
+    repos: sample(t).repos,
+    commands: [js('console.log(' + JSON.stringify(passed) + ')')],
+  })
+  assert.equal(p.status, 'passed')
+  assert.match(markdown(p), /19 passed · 0 failed · 0 skipped/)
+  const interrupted = await runCommand(process.cwd(), js('console.log(' + JSON.stringify(passed + '\n' + incomplete) + ')'), 5000)
+  assert.equal(interrupted.state, 'unverified')
+  assert.equal(interrupted.tests, null)
+  const failure = await runCommand(process.cwd(), js('console.log("00:02 +5 ~1 -1: Some tests failed.")'), 5000)
+  assert.equal(failure.state, 'failed')
+})
 test('dirty range checkout and historical head withhold execution', async (t) => {
   const r = sample(t)
   const head = r.commit('change')
