@@ -133,6 +133,41 @@ test('HTML and Markdown keep untrusted paths and intent inert and omit source', 
   assert.ok(!markdown(p).includes('<img src=x'))
   assert.equal((html(p).match(/<script /g) || []).length, 1)
 })
+test('build and deployment files are flagged in any folder', () => {
+  const automation = (name) =>
+    parsePatch(patch(name))[0].signals.some((s) => s.title === 'Build & deployment')
+  for (const name of [
+    'azure-pipelines.yml',
+    'ci/azure-pipelines-release.yaml',
+    'bitbucket-pipelines.yml',
+    'docker-compose.yml',
+    'docker-compose.prod.yaml',
+    'app/compose.yaml',
+    'Dockerfile',
+    'services/api/Dockerfile',
+    'services/api/Dockerfile.dev',
+    'docker/api.Dockerfile',
+    'k8s/deployment.yaml',
+    'apps/web/kubernetes/base/service.yml',
+    'manifests/ingress.yaml',
+    'helm/web/templates/deployment.yaml',
+    'overlays/prod/kustomization.yaml',
+    'web/Chart.yaml',
+    '.github/workflows/test.yml',
+  ])
+    assert.ok(automation(name), name)
+  for (const name of [
+    'src/compose.ts',
+    'src/dockerfile.js',
+    'src/dockerfileParser.ts',
+    'docs/k8s.md',
+    'src/k8s/client.go',
+    'locales/en.yml',
+    'public/manifest.json',
+    'src/chart.yaml.ts',
+  ])
+    assert.ok(!automation(name), name)
+})
 test('worktree includes staged and untracked files, skips ignored paths and respects subfolders', async (t) => {
   const r = fixture(t)
   r.change()
