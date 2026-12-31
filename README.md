@@ -112,6 +112,26 @@ Recognized summaries include Node's test runner, TAP counters, pytest, unittest,
 
 The exit code is 0 when policy permits, 1 when policy blocks and 2 for tool or input errors. `--fail-on failed` is the default. Use `unverified` to require passing evidence, `high` to block high-priority files or failed checks, and `none` for reports only.
 
+## Project settings
+
+Commit a `.diffreceipt.json` to share settings for the command line. Every key is optional, and unknown keys are refused.
+
+```json
+{
+  "paths": { "billing": ["src/ledger/**"], "secrets": ["*.vault"] },
+  "failOn": "high",
+  "tests": [["node", "--test"]]
+}
+```
+
+| Key | What it does |
+| --- | --- |
+| `paths` | Adds a signal to files that match. `*` stays in one folder, `**` goes through all. A pattern without `/` matches a name anywhere. Signals are `access`, `data`, `automation`, `secrets`, `billing`, `removal`, `deps`, `tests`, `size`, `interfaces`, `delete`, `binary` and `mode`. It can only add signals. |
+| `failOn` | The policy when `--fail-on` is not given. |
+| `tests` | Commands that run only when you add `--run-tests`. |
+
+With several `--repo`, the file of the first one counts for all. `--config FILE` reads another file. A change under review can also change this file, so give `--fail-on` yourself where the policy must hold. The Action, the editor and the MCP server do not read it.
+
 ## Scope and privacy
 
 - Review up to 20 Git roots, 2,000 changed files, 16 MiB of combined diff and untracked input, and 20 commands per root. A repository needs an initial commit. Resolve conflicts first.
