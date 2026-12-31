@@ -195,6 +195,35 @@ test('Maven Surefire needs valid totals for every module to verify a successful 
   assert.equal((await run('Tests run: 2, Failures: 0, Errors: 0, Skipped: 2')).state, 'unverified')
   assert.equal((await run(summary + '\n[INFO] Tests run: 2, Failures: 0')).state, 'unverified')
 })
+test('Gradle summaries count passed, failed and skipped tests', () => {
+  const format = 'Gradle'
+  const output = [
+    '> Task :test FAILED',
+    '',
+    'CalculatorTest > dividesByZero() FAILED',
+    '    java.lang.ArithmeticException at CalculatorTest.java:14',
+    '',
+    '5 tests completed, 1 failed, 1 skipped',
+    '',
+    'FAILURE: Build failed with an exception.',
+  ].join('\n')
+  assert.deepEqual(counts(output), { format, passed: 3, failed: 1, skipped: 1 })
+  assert.deepEqual(counts('1 test completed, 1 failed'), { format, passed: 0, failed: 1, skipped: 0 })
+  assert.deepEqual(counts('3 tests completed, 1 skipped'), { format, passed: 2, failed: 0, skipped: 1 })
+  // Several modules in one build are added up.
+  assert.deepEqual(counts('2 tests completed, 1 failed\n4 tests completed, 1 skipped'), {
+    format, passed: 4, failed: 1, skipped: 1,
+  })
+})
+test('Gradle leaves empty or inconsistent summaries unverified', async () => {
+  assert.equal(counts('> Task :test NO-SOURCE\n0 tests completed'), null)
+  assert.equal(counts('2 tests completed, 2 failed, 1 skipped'), null)
+  assert.equal(counts('5 tests completed, 1 failed, see the report'), null)
+  const run = (output) =>
+    runCommand(process.cwd(), js('console.log(' + JSON.stringify(output) + ')'), 5000)
+  assert.equal((await run('5 tests completed, 1 failed')).state, 'failed')
+  assert.equal((await run('0 tests completed')).state, 'unverified')
+})
 test('PHPUnit summaries count errors, failures, skipped and incomplete tests', () => {
   const format = 'PHPUnit'
   assert.deepEqual(counts('Time: 00:00, Memory: 14.00 MB\n\nOK (2 tests, 3 assertions)\n'), {
