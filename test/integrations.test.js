@@ -34,6 +34,39 @@ test('CLI handles stdin, policy and invalid inputs', () => {
   assert.equal(invoke('diffreceipt', ['--run', 'wat']).status, 2)
   assert.match(invoke('diffreceipt', ['--help']).stdout, /--mode/)
 })
+test('SARIF output keeps the file and line of every signal', (t) => {
+  const r = fixture(t)
+  r.put('src/my auth.js', 'authorize(a)\nkeep\n')
+  r.commit('auth')
+  r.put('src/my auth.js', 'keep\n// DROP TABLE orders\n')
+  const other = fixture(t)
+  other.put('package.json', '{}')
+  const args = ['--format', 'sarif', '--fail-on', 'none']
+  const read = (...more) => {
+    const q = invoke('diffreceipt', [...args, ...more], r.root)
+    assert.equal(q.status, 0, q.stderr)
+    return JSON.parse(q.stdout)
+  }
+  const doc = read()
+  assert.equal(doc.version, '2.1.0')
+  assert.equal(doc.runs.length, 1)
+  const [run] = doc.runs
+  assert.equal(run.automationDetails, undefined)
+  const seen = run.results.map((x) => [x.ruleId, x.level, x.locations[0].physicalLocation.artifactLocation.uri, x.locations[0].physicalLocation.region.startLine, x.properties.line, x.properties.side])
+  assert.deepEqual(seen, [
+    ['access', 'warning', 'src/my%20auth.js', 1, 1, 'old'],
+    ['removal', 'warning', 'src/my%20auth.js', 2, 2, 'new'],
+  ])
+  assert.match(run.results[0].message.text, /removed line 1/)
+  assert.deepEqual(run.tool.driver.rules.map((x) => x.id), ['access', 'removal'])
+  const both = read('--repo', r.root, '--repo', other.root)
+  assert.equal(both.runs.length, 2)
+  assert.equal(both.runs[1].results[0].level, 'note')
+  assert.equal(new Set(both.runs.map((x) => x.automationDetails.id)).size, 2)
+  // No signals is still a valid file.
+  const empty = fixture(t)
+  assert.deepEqual(read('--repo', empty.root).runs[0].results, [])
+})
 test('CLI saves a real report and returns a failed test exit code', (t) => {
   const r = fixture(t)
   r.change()

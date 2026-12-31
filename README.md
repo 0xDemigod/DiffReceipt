@@ -82,6 +82,28 @@ The Action uses the PR base and head or the previous push and current HEAD. Over
 
 Use read-only repository permissions. Never interpolate untrusted PR data into test commands. Treat tests as arbitrary code. Do not expose secrets to untrusted checkouts. The Action rejects test execution on `pull_request_target`. A [GitLab CI example](examples/gitlab-ci.yml) is included.
 
+### GitHub code scanning
+
+`--format sarif` writes the risk signals as SARIF 2.1.0, with their file and line. High priority becomes a warning and medium a note. Upload it to see them in a pull request.
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+    with:
+      fetch-depth: 0
+      persist-credentials: false
+  - run: npm install -g https://github.com/uniqueopensource/DiffReceipt/releases/download/vVERSION/uniqueoss-diffreceipt-VERSION.tgz
+  - run: diffreceipt --mode range --base "origin/$GITHUB_BASE_REF" --format sarif --fail-on none > diffreceipt.sarif
+  - uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: diffreceipt.sarif
+```
+
+Replace `VERSION` with a release that has this format, so newer than 0.1.0. A removed line has no place in the new file, so its number is in the text.
+
 ## MCP and JavaScript
 
 Start `diffreceipt-mcp --repo /absolute/path/to/project` over stdio. Repeat `--repo` to bind additional roots at launch. [Example configuration](examples/mcp.json). The `review_diff` tool accepts only `staged`, `base` and `why`. With `base`, such as `origin/main`, it reviews the commits on the current branch. It cannot run tests, choose a new directory or write reports. A client can send the returned text to a model, so review its data policy before using private code.
