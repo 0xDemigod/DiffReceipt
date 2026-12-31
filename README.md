@@ -84,7 +84,7 @@ Use read-only repository permissions. Never interpolate untrusted PR data into t
 
 ## MCP and JavaScript
 
-Start `diffreceipt-mcp --repo /absolute/path/to/project` over stdio. Repeat `--repo` to bind additional roots at launch. [Example configuration](examples/mcp.json). The `review_diff` tool accepts only `staged` and `why`. It cannot run tests, choose a new directory or write reports. A client can send the returned text to a model, so review its data policy before using private code.
+Start `diffreceipt-mcp --repo /absolute/path/to/project` over stdio. Repeat `--repo` to bind additional roots at launch. [Example configuration](examples/mcp.json). The `review_diff` tool accepts only `staged`, `base` and `why`. With `base`, such as `origin/main`, it reviews the commits on the current branch. It cannot run tests, choose a new directory or write reports. A client can send the returned text to a model, so review its data policy before using private code.
 
 ```js
 const { review, save, gate } = require('@uniqueoss/diffreceipt')
