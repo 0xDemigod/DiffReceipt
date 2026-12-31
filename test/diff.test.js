@@ -81,6 +81,106 @@ test('quoted Git paths, octal UTF-8 and unusual separators', () => {
   assert.equal(f.path, 'é\\u0009.js')
   assert.equal(f.risk, 'medium')
 })
+// Makes Git patches with a known result. The seed is fixed, so a failure can be repeated.
+function generator(seed) {
+  // mulberry32
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+  const upTo = (n) => Math.floor(random() * n)
+  const pick = (list) => list[upTo(list.length)]
+  // Lines that look like parts of a patch must be read as text.
+  const text = () => pick(['', 'const a = 1', '-- old', '++ new', '@@ -1 +1 @@', 'diff --git a/x b/x', '\\ No newline', '\ttab', 'é 日本', ' '])
+  const quote = (path) => {
+    if (!/[^ -~]|["\\]/.test(path)) return path
+    const bytes = [...Buffer.from(path)].map((b) =>
+      b === 34 || b === 92 ? '\\' + String.fromCharCode(b) : b < 32 || b > 126 ? '\\' + b.toString(8).padStart(3, '0') : String.fromCharCode(b),
+    )
+    return '"' + bytes.join('') + '"'
+  }
+  // Text after a path with a space gets a tab, as Git does it.
+  const side = (path) => quote(path) + (/ /.test(path) && !quote(path).startsWith('"') ? '\t' : '')
+  function file(n) {
+    const name = pick(['src/a', 'with space ', 'é', 'say "hi" ', 'b/']) + n + '.js'
+    const kind = pick(['modified', 'modified', 'added', 'deleted', 'renamed', 'mode', 'binary'])
+    const from = kind === 'renamed' ? 'old ' + name : name
+    const lines = ['diff --git ' + quote('a/' + from) + ' ' + quote('b/' + name)]
+    const want = { path: name, status: kind, additions: 0, deletions: 0, hunks: 0, binary: kind === 'binary' }
+    // After these lines the patch up to here is complete, only shorter.
+    const complete = new Set()
+    if (kind === 'mode' || kind === 'binary') {
+      want.status = 'modified'
+      if (kind === 'mode') lines.push('old mode 100644', 'new mode 100755')
+      else lines.push('index 1234567..89abcde 100644', 'Binary files ' + quote('a/' + name) + ' and ' + quote('b/' + name) + ' differ')
+      if (kind === 'mode') complete.add(1)
+      complete.add(lines.length - 1)
+      return { lines, want, complete }
+    }
+    if (kind === 'added') lines.push('new file mode 100644')
+    if (kind === 'deleted') lines.push('deleted file mode 100644')
+    if (kind === 'renamed') {
+      lines.push('similarity index 90%', 'rename from ' + quote(from), 'rename to ' + quote(name))
+      want.previous = from
+    }
+    if (kind !== 'modified') complete.add(lines.length - 1)
+    lines.push('index 1234567..89abcde 100644')
+    if (kind !== 'modified') complete.add(lines.length - 1)
+    lines.push('--- ' + (kind === 'added' ? '/dev/null' : side('a/' + from)), '+++ ' + (kind === 'deleted' ? '/dev/null' : side('b/' + name)))
+    let old = 1,
+      next = 1
+    for (let h = kind === 'added' || kind === 'deleted' ? 1 : 1 + upTo(3); h > 0; h--) {
+      const marks = Array.from({ length: 1 + upTo(8) }, () => (kind === 'added' ? '+' : kind === 'deleted' ? '-' : pick(['+', '-', ' '])))
+      if (marks.every((m) => m === ' ')) marks.push('+')
+      const plus = marks.filter((m) => m === '+').length,
+        minus = marks.filter((m) => m === '-').length,
+        same = marks.length - plus - minus
+      const size = (n) => (n === 1 ? '' : ',' + n)
+      // Git gives the line before an empty side.
+      const start = (at, n) => (n ? at : at - 1)
+      lines.push(
+        '@@ -' + start(old, minus + same) + size(minus + same) + ' +' + start(next, plus + same) + size(plus + same) + ' @@' + pick(['', ' function a() {']),
+      )
+      for (const m of marks) lines.push(m + text())
+      if (random() < 0.2 && h === 1) {
+        complete.add(lines.length - 1)
+        lines.push('\\ No newline at end of file')
+      }
+      complete.add(lines.length - 1)
+      want.additions += plus
+      want.deletions += minus
+      want.hunks++
+      old += minus + same + 5
+      next += plus + same + 5
+    }
+    return { lines, want, complete }
+  }
+  return { upTo, patch: () => Array.from({ length: 1 + upTo(5) }, (_, n) => file(n)) }
+}
+test('generated patches give the right files and counts, and a cut patch always throws', () => {
+  const make = generator(20261230)
+  let cuts = 0
+  for (let round = 0; round < 300; round++) {
+    const files = make.patch()
+    const lines = files.flatMap((f) => f.lines)
+    const input = lines.join('\n') + '\n'
+    const got = parsePatch(input)
+    const seen = got.map(({ path, previous, status, additions, deletions, hunks, binary }) => ({
+      path, status, additions, deletions, hunks, binary, ...(previous ? { previous } : {}),
+    }))
+    assert.deepEqual(seen, files.map((f) => f.want), input)
+    // Cut after a random line. If that is not the end of a hunk or of a header, nothing may come back.
+    let at = make.upTo(lines.length - 1)
+    const cut = lines.slice(0, at + 1).join('\n') + '\n'
+    const f = files.find((x) => x.lines.length > at || ((at -= x.lines.length), false))
+    if (f.complete.has(at)) continue
+    cuts++
+    assert.throws(() => parsePatch(cut), Error, cut)
+  }
+  assert.ok(cuts > 100, 'enough patches were cut: ' + cuts)
+})
 test('review detects risky statements with correct original and new lines', () => {
   const f = parsePatch(
     '--- a/x\n+++ b/x\n@@ -14,2 +20,2 @@\n keep\n-authorize(user)\n+DROP TABLE orders;\n',
