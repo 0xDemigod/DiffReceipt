@@ -284,6 +284,30 @@ test('summary parsers support common test formats and reject ambiguous noise', (
   assert.equal(counts('1 failed, 7 passed in 1.10s').failed, 1)
   assert.equal(counts('1 passed, 3 skipped in 5.2s').skipped, 3)
 })
+test('RSpec subtracts failures and pending examples from the total', () => {
+  const format = 'RSpec'
+  assert.deepEqual(counts('1 example, 0 failures'), { format, passed: 1, failed: 0, skipped: 0 })
+  assert.deepEqual(counts('2 examples, 1 failure'), { format, passed: 1, failed: 1, skipped: 0 })
+  const output = 'Finished in 0.02 seconds\r\n\x1b[32m5 examples, 0 failures, 1 pending\x1b[0m\r\n'
+  assert.deepEqual(counts(output), {
+    format, passed: 4, failed: 0, skipped: 1,
+  })
+  assert.deepEqual(counts('3 examples, 1 failure, 1 pending\n1 example, 0 failures'), {
+    format, passed: 2, failed: 1, skipped: 1,
+  })
+})
+test('RSpec leaves empty or inconsistent summaries unverified', async () => {
+  const empty = '0 examples, 0 failures'
+  assert.equal(counts(empty), null)
+  assert.equal(counts('1 example, 1 failure, 1 pending'), null)
+  assert.equal(counts('2 examples, 0 failures, 1 error'), null)
+  assert.equal(counts('2 examples, 1 failure\n3 examples, 0 failures, unknown'), null)
+  assert.equal(counts('9007199254740992 examples, 0 failures'), null)
+  const run = (output) =>
+    runCommand(process.cwd(), js('console.log(' + JSON.stringify(output) + ')'), 5000)
+  assert.equal((await run(empty)).state, 'unverified')
+  assert.equal((await run('1 example, 0 failures, 1 pending')).state, 'unverified')
+})
 test('mocha summaries read passing, pending and failing together', () => {
   const run = (text) => {
     const c = counts(text)
