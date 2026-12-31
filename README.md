@@ -164,6 +164,8 @@ With several `--repo`, the file of the first one counts for all. `--config FILE`
 
 ## Development
 
+See [CONTRIBUTING](CONTRIBUTING.md) for the setup, the tests and how to open a pull request.
+
 Run `npm test` with Node.js 20 or newer. To build the editor package on Node.js 24.5 or newer, run the following from the repository root.
 
 ```sh
