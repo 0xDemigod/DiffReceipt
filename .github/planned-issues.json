@@ -1,0 +1,519 @@
+[
+  {
+    "title": "Read test results from Gradle",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "java",
+      "javascript"
+    ],
+    "body": "Gradle prints `5 tests completed, 1 failed`. DiffReceipt does not know this line, so a Kotlin or Java project always gets **Unverified**.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] The numbers of passed, failed and skipped tests are right\n- [ ] A build that ran no test stays unverified\n- [ ] Output with several modules is added up\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark code that runs text as a program",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "security",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "A new line with `eval(input)`, or with `shell=True` in Python, gives no signal. These lines deserve a careful look in every review.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n- `README.md`\n\n**Done when**\n\n- [ ] Common forms in JavaScript, Python, Ruby and PHP are found\n- [ ] The text explains what to check\n- [ ] Words such as `evaluate` do not cause a signal\n- [ ] Tests cover right and wrong matches\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Watch the folder while an agent works",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "cli",
+      "ai",
+      "javascript",
+      "code-review"
+    ],
+    "body": "An agent changes files for ten minutes. The user has to start the review again and again to see what happens.\n\n**Where to look**\n\n- `bin/diffreceipt.js`\n- `README.md`\n\n**Done when**\n\n- [ ] A watch mode shows a short summary after a change\n- [ ] Test commands are not run unless the user asks for it\n- [ ] Many quick changes lead to one review\n- [ ] Ctrl+C stops it cleanly\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Flutter and Dart",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "dart",
+      "javascript"
+    ],
+    "body": "Flutter shows its progress as `00:02 +5 ~1 -1: Some tests failed.` The numbers after `+`, `~` and `-` are passed, skipped and failed tests.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] The last line of the run is used\n- [ ] `All tests passed!` is recognized together with its number\n- [ ] A run that was stopped is not shown as passed\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark files that hold scheduled jobs",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "A job that runs every night can delete data without anyone watching. Files such as `crontab`, `cron/jobs.js` or a systemd timer give no signal.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n\n**Done when**\n\n- [ ] Common places and names are recognized\n- [ ] The text says what to check: time zone, repeated runs and errors\n- [ ] Words that only contain `cron` are not matched\n- [ ] Tests cover it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Show signals next to the code in VS Code",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "vscode",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "The report opens beside the editor. In the file itself nothing shows which lines need a look.\n\n**Where to look**\n\n- `extension/main.js`\n- `extension/package.json`\n- `extension/README.md`\n\n**Done when**\n\n- [ ] Lines with a signal get a mark in the margin and a text on hover\n- [ ] They disappear when the review is closed or no longer fits\n- [ ] They can be turned off\n- [ ] The editor test covers it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read plain TAP output",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "testing",
+      "javascript",
+      "code-review",
+      "git"
+    ],
+    "body": "Only the summary of Node.js is understood. Many tools print TAP without a summary: `ok 1 - name`, `not ok 2 - name` and a plan such as `1..3`.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Each result is counted once, also with subtests\n- [ ] `# SKIP` and `# TODO` count as skipped\n- [ ] If the plan and the results do not match, the run is unverified\n- [ ] Tests cover a run that ends too early\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Compare two receipts",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "cli",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "After a review, the agent changes something. The reviewer has to read the whole new receipt to find what is different.\n\n**Where to look**\n\n- `bin/diffreceipt.js`\n- `lib/index.js`\n- `README.md`\n\n**Done when**\n\n- [ ] One command compares two `review.json` files\n- [ ] New, changed and removed files are listed, and changed test results too\n- [ ] Receipts of different projects are refused\n- [ ] Tests cover it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Describe the JSON file with a schema",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "json",
+      "api",
+      "documentation",
+      "javascript"
+    ],
+    "body": "`review.json` is made for other programs, but its fields are not described anywhere.\n\n**Where to look**\n\n- `lib/index.js`\n- `README.md`\n\n**Done when**\n\n- [ ] A schema for version 1 is part of the project\n- [ ] A test checks real results against it\n- [ ] Each field has a short text\n- [ ] It says when the version number changes\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Say which test programs are supported",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "documentation",
+      "testing",
+      "no code",
+      "javascript"
+    ],
+    "body": "More than a dozen test programs are recognized, but users find out only by trying.\n\n**Where to look**\n\n- `README.md`\n- `lib/checks.js`\n\n**Done when**\n\n- [ ] A table lists each program and the command that works best\n- [ ] It explains what **Unverified** means and what to do\n- [ ] It says how to add a new program\n- [ ] A test or script notices a program that is missing in the table\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Run DiffReceipt before a commit",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "documentation",
+      "git",
+      "no code",
+      "javascript"
+    ],
+    "body": "With `--staged`, a review of the next commit is possible. Nobody explains how to start it automatically.\n\n**Where to look**\n\n- `README.md`\n\n**Done when**\n\n- [ ] There is an example for a Git hook and one for the pre-commit tool\n- [ ] It explains how to skip it once\n- [ ] It says how long it takes for a normal change\n- [ ] Both were tried on Windows and one other system\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Swift packages",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "swift",
+      "javascript"
+    ],
+    "body": "`swift test` prints `Executed 5 tests, with 1 failure (0 unexpected)`. The same line appears several times, once for each group, so it must not be added up blindly.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] The final total is used\n- [ ] The newer Swift Testing output is recognized too, or a comment says why not\n- [ ] A failed run is shown as failed\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark new install scripts in package.json",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "security",
+      "npm",
+      "code-review",
+      "javascript"
+    ],
+    "body": "A new `postinstall` script runs on the computer of everyone who installs the project. It is shown only as **Dependencies**, like a changed version number.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n- `README.md`\n\n**Done when**\n\n- [ ] `preinstall`, `install`, `postinstall` and `prepare` get their own signal\n- [ ] It has a high priority\n- [ ] A script with the same name in another file is not marked\n- [ ] Tests cover it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Translate the report",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "i18n",
+      "html",
+      "javascript",
+      "code-review"
+    ],
+    "body": "Receipts are also read by people who asked for the change and may not read English.\n\n**Where to look**\n\n- `lib/render.js`\n- `lib/report.js`\n- `README.md`\n\n**Done when**\n\n- [ ] The language can be chosen when the report is made\n- [ ] Paths, commands and commit messages are not changed\n- [ ] One second language is complete, with the right `lang` in the page\n- [ ] A test notices a missing text\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from AVA",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "javascript",
+      "code-review"
+    ],
+    "body": "AVA prints `3 tests passed` and `1 test failed` on lines of their own.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Passed, failed, skipped and todo tests are read\n- [ ] Uncaught errors make the run fail\n- [ ] Other programs that print a similar sentence are not mistaken for AVA\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Fail only from a chosen number of files",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "ci",
+      "configuration",
+      "javascript"
+    ],
+    "body": "`--fail-on high` stops at the first file with a high priority. A team may want to stop only very large changes.\n\n**Where to look**\n\n- `lib/index.js`\n- `lib/config.js`\n- `bin/diffreceipt.js`\n- `README.md`\n\n**Done when**\n\n- [ ] A greatest number of files or lines can be set\n- [ ] The message says which limit was reached\n- [ ] It works in the settings and in the GitHub Action\n- [ ] Tests cover the exit codes\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Build a review from code",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "documentation",
+      "api",
+      "javascript",
+      "code-review"
+    ],
+    "body": "Other programs can use the library, but only the command line is explained.\n\n**Where to look**\n\n- `README.md`\n- `lib/index.js`\n\n**Done when**\n\n- [ ] A small example calls `review` and prints the files with a high priority\n- [ ] The most important options and results are described\n- [ ] It says which parts may still change\n- [ ] The example is run by a test\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Give a hint when only Go packages were reported",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "go",
+      "javascript"
+    ],
+    "body": "`go test ./...` prints `ok  example/pkg  0.012s` without any numbers. The receipt then only says that there is no recognized test summary. The user does not know that `-v` solves it.\n\n**Where to look**\n\n- `lib/checks.js`\n- `lib/index.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] This output is recognized, but stays unverified\n- [ ] The receipt suggests `go test -v`\n- [ ] A failed package is still shown as failed\n- [ ] A test covers it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Use DiffReceipt in GitLab",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "documentation",
+      "gitlab",
+      "ci",
+      "javascript"
+    ],
+    "body": "There is an example for GitHub only. The command line works in every CI system.\n\n**Where to look**\n\n- `README.md`\n- `examples/pull-request.yml`\n\n**Done when**\n\n- [ ] A `.gitlab-ci.yml` compares a merge request with its target\n- [ ] The report is kept as an artifact\n- [ ] Commit IDs or versions are fixed\n- [ ] The example was run\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Catch2",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "cpp",
+      "javascript"
+    ],
+    "body": "Catch2 prints `All tests passed (12 assertions in 3 test cases)`, or a small table with failures.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Test cases are counted, not assertions\n- [ ] Both forms are recognized\n- [ ] Colors in the output do not matter\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark a change of CODEOWNERS",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "code-review",
+      "security",
+      "javascript"
+    ],
+    "body": "`CODEOWNERS` decides who must approve a change. If an agent edits it, nobody is told.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n\n**Done when**\n\n- [ ] The file gets a signal in all places where GitHub and GitLab look for it\n- [ ] The text explains why it matters\n- [ ] Other files with a similar name are not marked\n- [ ] Tests cover it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Sort the review list",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "html",
+      "ux",
+      "javascript"
+    ],
+    "body": "The order is always by priority. Sometimes you want to start with the largest file or go by name.\n\n**Where to look**\n\n- `lib/render.js`\n- `lib/report.js`\n\n**Done when**\n\n- [ ] The list can be sorted by priority, name or size\n- [ ] The choice is kept for the same report\n- [ ] It works with the keyboard and a screen reader\n- [ ] The browser test covers it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from sbt",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "scala",
+      "javascript"
+    ],
+    "body": "ScalaTest prints `Tests: succeeded 5, failed 0, canceled 0, ignored 1, pending 0`. Scala projects stay unverified today.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Canceled, ignored and pending tests count as skipped\n- [ ] Projects with several modules are added up\n- [ ] The start `[info]` of the line does not matter\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Leave files out of the priority list",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "configuration",
+      "javascript",
+      "code-review"
+    ],
+    "body": "Folders with copied code or test data can have hundreds of files with a high priority. The important ones are lost between them.\n\n**Where to look**\n\n- `lib/config.js`\n- `lib/analyze.js`\n- `README.md`\n\n**Done when**\n\n- [ ] Patterns in the settings can lower the priority of files\n- [ ] These files are still listed and counted\n- [ ] The receipt says that a setting was used\n- [ ] Signals for secrets are never hidden\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Connect the MCP server to common AI tools",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "documentation",
+      "mcp",
+      "ai",
+      "no code",
+      "javascript"
+    ],
+    "body": "Every AI tool has another settings file. People give up before the first review.\n\n**Where to look**\n\n- `README.md`\n\n**Done when**\n\n- [ ] There are steps for at least three tools\n- [ ] Each was tried, with the date and version\n- [ ] A useful first question is shown\n- [ ] It says that no test commands run through MCP\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read a JUnit report file",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "testing",
+      "ci",
+      "javascript",
+      "code-review"
+    ],
+    "body": "DiffReceipt reads the text of a test program. New formats have to be added one by one. Nearly every tool can write a JUnit file, which is much safer to read.\n\n**Where to look**\n\n- `lib/checks.js`\n- `bin/diffreceipt.js`\n- `README.md`\n\n**Done when**\n\n- [ ] An option names the report file that a command writes\n- [ ] An old file from an earlier run is never used\n- [ ] Large and broken files are refused\n- [ ] The receipt says where the numbers come from\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Show marks in the changed files of a pull request",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "github-actions",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "GitHub can show short notes next to the changed lines. DiffReceipt already knows the line of many signals.\n\n**Where to look**\n\n- `bin/action.js`\n- `lib/sarif.js`\n- `action.yml`\n- `README.md`\n\n**Done when**\n\n- [ ] Signals with a high priority appear as notes in the change\n- [ ] There is a limit, and the rest is in the summary\n- [ ] It works without the paid code scanning\n- [ ] A test checks the written lines\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from GoogleTest",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "cpp",
+      "javascript"
+    ],
+    "body": "GoogleTest ends with `[  PASSED  ] 5 tests.` and lists failed and skipped tests below. DiffReceipt reports that there is no recognized test count.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] All three numbers are read\n- [ ] Several test programs in one command are added up\n- [ ] A program that stops in the middle is never shown as passed\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark new comments that silence a checker",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "code-review",
+      "code-quality",
+      "javascript"
+    ],
+    "body": "`// @ts-ignore`, `eslint-disable`, `# type: ignore` and `# noqa` hide a problem. A change that adds many of them should not pass without a question.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n- `README.md`\n\n**Done when**\n\n- [ ] New comments of this kind get a signal of medium priority\n- [ ] Removed ones do not\n- [ ] The number is shown\n- [ ] Tests cover several languages\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Group files by folder in the report",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "html",
+      "ux",
+      "javascript"
+    ],
+    "body": "With 150 files, the list is long, and files that belong together are far apart.\n\n**Where to look**\n\n- `lib/render.js`\n- `lib/report.js`\n- `lib/report.css`\n\n**Done when**\n\n- [ ] The list can be grouped by folder\n- [ ] Each group shows its number of files and its highest priority\n- [ ] Search, filters, marks and keys still work\n- [ ] The printed report shows all groups open\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Minitest",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "ruby",
+      "javascript"
+    ],
+    "body": "Rails uses Minitest by default. Its summary is `3 runs, 5 assertions, 1 failures, 0 errors, 0 skips`. RSpec is supported, but this is not.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Failures and errors both count as failed\n- [ ] Several runs in one command are added up\n- [ ] Tests use real output from Ruby and from Rails\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Add your own signals with a pattern",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "configuration",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "A project can choose files for the existing signals. It cannot say that every change with the word `ledger.close` needs a careful look.\n\n**Where to look**\n\n- `lib/config.js`\n- `lib/analyze.js`\n- `README.md`\n\n**Done when**\n\n- [ ] The settings can hold own rules with a title, a text and a pattern\n- [ ] A slow pattern cannot stop the review\n- [ ] A wrong rule is explained with its place\n- [ ] Tests cover it\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Return structured data from the MCP tool",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "mcp",
+      "ai",
+      "json",
+      "javascript"
+    ],
+    "body": "`review_diff` returns Markdown. An AI tool has to read numbers and file names out of a text, and long results are cut off in the middle.\n\n**Where to look**\n\n- `bin/mcp.js`\n- `README.md`\n\n**Done when**\n\n- [ ] The result holds structured data next to the text\n- [ ] A limit keeps the files with the highest priority\n- [ ] It says how many files were left out\n- [ ] Older clients still work\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from gotestsum",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "go",
+      "javascript"
+    ],
+    "body": "Many Go projects use gotestsum, which ends with `DONE 5 tests, 1 failure in 0.5s`.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Tests, failures, skipped tests and errors are read\n- [ ] Reruns of a failed test are handled as flaky\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Post the receipt as a comment in a pull request",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "github-actions",
+      "ci",
+      "javascript",
+      "code-review"
+    ],
+    "body": "The action writes its result to the summary of the run. Most reviewers never open that page.\n\n**Where to look**\n\n- `bin/action.js`\n- `action.yml`\n- `README.md`\n- `examples/pull-request.yml`\n\n**Done when**\n\n- [ ] One comment is written and updated after each push\n- [ ] It is off by default, and the needed permission is explained\n- [ ] Pull requests from forks get a clear note instead of an error\n- [ ] Long results are shortened, with a link\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from CTest",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "cpp",
+      "javascript"
+    ],
+    "body": "C and C++ projects often use CTest. Its last line, `100% tests passed, 0 tests failed out of 12`, is not recognized.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] Passed and failed tests are counted\n- [ ] Tests that were not run count as skipped\n- [ ] A test covers a run with failures\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Mark lines that turn off certificate checks",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "security",
+      "code-review",
+      "javascript"
+    ],
+    "body": "Coding agents like to solve a certificate problem with `rejectUnauthorized: false` or `verify=False`. DiffReceipt says nothing about it.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n- `README.md`\n\n**Done when**\n\n- [ ] The usual forms for Node.js, Python, Go and curl are found\n- [ ] The text explains the risk\n- [ ] Test files get a lower priority or are explained\n- [ ] Tests cover each form\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Show the changed lines in the report",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "html",
+      "code-review",
+      "javascript",
+      "git"
+    ],
+    "body": "The report never copies source code, which is good for privacy. But a reviewer has to open each file next to it.\n\n**Where to look**\n\n- `lib/render.js`\n- `lib/index.js`\n- `README.md`\n\n**Done when**\n\n- [ ] An option adds the changed lines to the HTML report\n- [ ] It is off by default, and the report says that it holds code\n- [ ] Lines that look like a secret are hidden\n- [ ] The strict security rules of the page stay\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Elixir",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "testing",
+      "elixir",
+      "javascript"
+    ],
+    "body": "`mix test` ends with `5 tests, 1 failure`, and adds excluded and skipped tests if there are any.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] All numbers are read\n- [ ] Projects with several apps are added up\n- [ ] The line is not mixed up with the output of another tool\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "List added functions in Java, Kotlin, C# and C++",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "code-review",
+      "java",
+      "csharp",
+      "javascript"
+    ],
+    "body": "The receipt lists new functions for several languages. `public String getName() {`, `fun hello() {`, `public async Task Run() {` and `int main() {` are missing.\n\n**Where to look**\n\n- `lib/analyze.js`\n- `test/diff.test.js`\n\n**Done when**\n\n- [ ] New methods in these languages are listed\n- [ ] Calls and `if (...) {` are not taken for a function\n- [ ] A long line does not slow down the review\n- [ ] Tests cover each language\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Jump to the next change in VS Code",
+    "labels": [
+      "help wanted",
+      "good first issue",
+      "enhancement",
+      "vscode",
+      "ux",
+      "javascript"
+    ],
+    "body": "After opening a file from the report, you return to the report for the next one.\n\n**Where to look**\n\n- `extension/main.js`\n- `extension/package.json`\n- `extension/README.md`\n\n**Done when**\n\n- [ ] One command opens the next file of the list, in the right order\n- [ ] Files that are marked as reviewed can be skipped\n- [ ] Deleted and binary files are explained\n- [ ] The command has a name in the command palette and can get a key\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Read test results from Cypress",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "testing",
+      "javascript",
+      "code-review",
+      "git"
+    ],
+    "body": "Cypress shows a table after `(Run Finished)`, with one line for each file and one for the total. It is a common tool for tests in the browser.\n\n**Where to look**\n\n- `lib/checks.js`\n- `test/checks.test.js`\n\n**Done when**\n\n- [ ] The total is read, also when it is drawn with box characters\n- [ ] Pending and skipped tests count as skipped\n- [ ] The summaries of single files are not counted twice\n- [ ] Tests use real output\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  },
+  {
+    "title": "Check that a receipt still fits the code",
+    "labels": [
+      "help wanted",
+      "enhancement",
+      "cli",
+      "security",
+      "javascript",
+      "code-review"
+    ],
+    "body": "A receipt has a checksum of the change. There is no command that says if it still belongs to the code on the disk.\n\n**Where to look**\n\n- `bin/diffreceipt.js`\n- `lib/git.js`\n- `README.md`\n\n**Done when**\n\n- [ ] A command compares a saved receipt with the current state\n- [ ] It says clearly: the same, changed, or not possible to compare\n- [ ] It runs no test commands\n- [ ] The README says what this does not prove\n\nWant to work on this? Comment `/take` and the bot assigns it to you."
+  }
+]
