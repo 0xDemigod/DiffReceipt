@@ -147,6 +147,43 @@ test('empty change does not execute tests', async (t) => {
   assert.equal(p.status, 'unverified')
   assert.equal(p.stats.commands, 0)
 })
+test('Maven Surefire counts the final summary once, excluding per-class timings', () => {
+  const format = 'Maven Surefire'
+  const summary = 'Tests run: 5, Failures: 0, Errors: 0, Skipped: 0'
+  const detail = '[INFO] ' + summary + ', Time elapsed: 0.1 s -- in AppTest'
+  assert.deepEqual(counts(summary), { format, passed: 5, failed: 0, skipped: 0 })
+  assert.deepEqual(counts(detail + '\r\n[INFO] Results:\r\n[INFO] \x1b[32m' + summary + '\x1b[0m\r\n'), {
+    format, passed: 5, failed: 0, skipped: 0,
+  })
+  assert.deepEqual(counts('[WARNING] Tests run: 3, Failures: 0, Errors: 0, Skipped: 1'), {
+    format, passed: 2, failed: 0, skipped: 1,
+  })
+  assert.equal(counts(detail), null)
+  assert.equal(counts('Tests run: 1, Failures: 1, Errors: 1, Skipped: 0'), null)
+  assert.equal(counts('Tests run: 9007199254740992, Failures: 0, Errors: 0, Skipped: 0'), null)
+})
+test('Maven Surefire uses only the final totals across modules and includes errors', () => {
+  const output = [
+    '[INFO] Building core',
+    '[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0',
+    '[INFO] Building app',
+    '[ERROR] Tests run: 5, Failures: 1, Errors: 2, Skipped: 1, Time elapsed: 1 s - in AppTest',
+    '[ERROR] Tests run: 5, Failures: 1, Errors: 2, Skipped: 1',
+    '[INFO] BUILD FAILURE',
+  ].join('\n')
+  assert.deepEqual(counts(output), { format: 'Maven Surefire', passed: 1, failed: 3, skipped: 1 })
+})
+test('Maven Surefire needs a complete final summary to verify a successful command', async () => {
+  const summary = 'Tests run: 5, Failures: 0, Errors: 0, Skipped: 0'
+  const run = (output) =>
+    runCommand(process.cwd(), js('console.log(' + JSON.stringify(output) + ')'), 5000)
+  const result = await run(summary)
+  assert.equal(result.state, 'passed')
+  assert.ok(!JSON.stringify(result).includes('Tests run:'))
+  assert.equal((await run('Tests run: 1, Failures: 0, Errors: 1, Skipped: 0')).state, 'failed')
+  assert.equal((await run('Tests run: 2, Failures: 0, Errors: 0, Skipped: 2')).state, 'unverified')
+  assert.equal((await run(summary + '\n[INFO] Tests run: 2, Failures: 0')).state, 'unverified')
+})
 test('PHPUnit summaries count errors, failures, skipped and incomplete tests', () => {
   const format = 'PHPUnit'
   assert.deepEqual(counts('Time: 00:00, Memory: 14.00 MB\n\nOK (2 tests, 3 assertions)\n'), {
