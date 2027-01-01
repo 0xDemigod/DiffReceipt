@@ -277,6 +277,40 @@ test('payment files are flagged in camelCase and separated names, unrelated name
   for (const name of ['src/RepaymentPlan.java', 'src/paymentless.ts', 'src/UserService.java', 'src/invoicing.py'])
     assert.ok(!billing(name), name)
 })
+test('scheduled jobs are flagged by name, cron directory or systemd timer', () => {
+  const schedule = (name) => parsePatch(patch(name))[0].signals.find((s) => s.key === 'schedule')
+  for (const name of [
+    'crontab',
+    'etc/anacrontab',
+    'cron/jobs.js',
+    'etc/cron.d/backup',
+    'etc/cron.daily/cleanup',
+    'k8s/cleanup-cronjob.yaml',
+    'src/sendCronJobs.ts',
+    'config/scheduled_tasks.py',
+    'scheduled-jobs/cleanup.js',
+    'systemd/backup.timer',
+    'etc/systemd/system/backup.timer.d/override.conf',
+  ])
+    assert.ok(schedule(name), name)
+  for (const name of [
+    'src/acronym.js',
+    'micron/units.py',
+    'src/crony.ts',
+    'src/Timer.js',
+    'systemd/backup.service',
+    'src/backup.timer.ts',
+  ])
+    assert.equal(schedule(name), undefined, name)
+})
+test('scheduled job guidance covers timing, repeat execution and failures', () => {
+  const [file] = parsePatch(patch('backup.timer'))
+  const signal = file.signals.find((s) => s.key === 'schedule')
+  assert.equal(file.risk, 'high')
+  assert.match(signal.review, /time zone/i)
+  assert.match(signal.review, /repeated runs/i)
+  assert.match(signal.review, /error handling/i)
+})
 test('key files and secret folders are flagged, similar names are not', () => {
   const secret = (name) => parsePatch(patch(name))[0].signals.some((s) => s.key === 'secrets')
   for (const name of [
