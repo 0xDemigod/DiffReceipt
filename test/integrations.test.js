@@ -3,7 +3,8 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
-const { spawnSync } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
+const { setTimeout: delay } = require('node:timers/promises')
 const { fixture, temp } = require('./support')
 function invoke(file, args = [], cwd = process.cwd(), env = {}, input = '') {
   const proc = spawnSync(process.execPath, [path.resolve(__dirname, '../bin/' + file + '.js'), ...args], {
@@ -33,6 +34,138 @@ test('CLI handles stdin, policy and invalid inputs', () => {
   )
   assert.equal(invoke('diffreceipt', ['--run', 'wat']).status, 2)
   assert.match(invoke('diffreceipt', ['--help']).stdout, /--mode/)
+})
+async function until(fn, message) {
+  const end = Date.now() + 15000
+  while (!fn()) {
+    if (Date.now() > end) throw new Error(message)
+    await delay(50)
+  }
+}
+function watcher(t, r, args = []) {
+  const reports = temp(t)
+  const child = spawn(process.execPath, [path.resolve(__dirname, '../bin/diffreceipt.js'), '--watch', ...args], {
+    cwd: r.root,
+    env: { ...process.env, TMP: reports, TEMP: reports, TMPDIR: reports },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let stdout = '',
+    stderr = ''
+  child.stdout.setEncoding('utf8').on('data', (text) => {
+    stdout += text
+  })
+  child.stderr.setEncoding('utf8').on('data', (text) => {
+    stderr += text
+  })
+  const done = new Promise((resolve) => child.once('close', (code) => resolve(code)))
+  t.after(async () => {
+    child.kill()
+    await done
+  })
+  const rows = () => stdout.split('\n').filter((line) => line.startsWith('DiffReceipt · '))
+  const wait = async (count) => {
+    await until(() => rows().length >= count || child.exitCode !== null, 'Watch summary did not arrive.')
+    assert.ok(rows().length >= count, stderr)
+  }
+  const stop = async () => {
+    child.kill('SIGINT')
+    const result = await done
+    if (process.platform !== 'win32') assert.equal(result, 130, stderr)
+    assert.deepEqual(fs.readdirSync(reports), [])
+  }
+  const blocked = () => stdout.includes('Review policy blocked.')
+  return { rows, wait, stop, blocked }
+}
+test('watch mode coalesces rapid changes and never runs configured commands by default', async (t) => {
+  const r = fixture(t)
+  r.put('.diffreceipt.json', JSON.stringify({
+    tests: [[process.execPath, '-e', "require('node:fs').writeFileSync('ignored/ran', 'yes')"]],
+  }))
+  r.put('ignored/.keep', '')
+  r.commit('watch settings')
+  const w = watcher(t, r)
+  await w.wait(1)
+  assert.match(w.rows()[0], /0 changed .* 0 commands/)
+  r.change()
+  r.put('nested/new.js', 'one')
+  r.put('main.js', 'module.exports = 3\n')
+  await w.wait(2)
+  assert.match(w.rows()[1], /2 changed .* 0 commands/)
+  r.put('ignored/noise.txt', 'irrelevant')
+  await delay(1200)
+  assert.equal(w.rows().length, 2)
+  assert.ok(!fs.existsSync(path.join(r.root, 'ignored/ran')))
+  fs.unlinkSync(path.join(r.root, 'nested/new.js'))
+  await w.wait(3)
+  assert.match(w.rows()[2], /1 changed .* 0 commands/)
+  await w.stop()
+})
+test('watch mode runs explicitly requested checks once, without restarting on their own edits', async (t) => {
+  const r = fixture(t)
+  r.put('check.cjs', "require('node:fs').appendFileSync('output.txt', 'ran\\n')\n")
+  r.put('.diffreceipt.json', JSON.stringify({ tests: [[process.execPath, 'check.cjs']] }))
+  r.commit('watch settings')
+  const w = watcher(t, r, ['--run-tests'])
+  await w.wait(1)
+  r.change()
+  await w.wait(2)
+  assert.match(w.rows()[1], /1 commands/)
+  await w.wait(3)
+  assert.match(w.rows()[2], /2 changed .* 0 commands/)
+  await delay(1200)
+  assert.equal(fs.readFileSync(path.join(r.root, 'output.txt'), 'utf8'), 'ran\n')
+  assert.equal(w.rows().length, 3)
+  r.put('main.js', 'module.exports = 4\n')
+  await w.wait(4)
+  assert.match(w.rows()[3], /1 commands/)
+  await w.wait(5)
+  assert.equal(fs.readFileSync(path.join(r.root, 'output.txt'), 'utf8'), 'ran\nran\n')
+  await w.stop()
+})
+test('watch mode interrupts an explicitly requested running check', { skip: process.platform === 'win32' }, async (t) => {
+  const r = fixture(t)
+  r.put('ignored/.keep', '')
+  r.change()
+  const w = watcher(t, r, [
+    '--',
+    process.execPath,
+    '-e',
+    "require('node:fs').writeFileSync('ignored/running', 'yes');setTimeout(()=>require('node:fs').writeFileSync('ignored/finished', 'yes'), 10000)",
+  ])
+  await until(() => fs.existsSync(path.join(r.root, 'ignored/running')), 'Check did not start.')
+  await w.stop()
+  assert.ok(!fs.existsSync(path.join(r.root, 'ignored/finished')))
+})
+test('watch mode reports high-priority policy blocks without exiting', async (t) => {
+  const r = fixture(t)
+  r.put('.diffreceipt.json', JSON.stringify({ paths: { billing: ['src/ledger/**'] } }))
+  r.commit('watch settings')
+  const w = watcher(t, r, ['--fail-on', 'high'])
+  await w.wait(1)
+  assert.ok(!w.blocked())
+  r.put('src/ledger/new.js', 'one')
+  await w.wait(2)
+  await until(w.blocked, 'High-priority policy did not block.')
+  assert.match(w.rows()[1], /1 high priority/)
+  fs.unlinkSync(path.join(r.root, 'src/ledger/new.js'))
+  await w.wait(3)
+  assert.match(w.rows()[2], /0 high priority/)
+  await w.stop()
+  r.put('src/ledger/new.js', 'one')
+  const q = invoke('diffreceipt', ['--format', 'json', '--fail-on', 'high'], r.root)
+  assert.equal(q.status, 1, q.stderr)
+  assert.equal(JSON.parse(q.stdout).stats.high, 1)
+  const invalid = invoke('diffreceipt', ['--watch', '--fail-on', 'bogus'], r.root)
+  assert.equal(invalid.status, 2, invalid.stderr)
+  assert.match(invalid.stderr, /Policy must be/)
+})
+test('watch mode refuses imported patches, output directories and unrelated formats', (t) => {
+  const r = fixture(t)
+  for (const args of [['--patch', '-'], ['--out', 'receipt'], ['--format', 'json']]) {
+    const q = invoke('diffreceipt', ['--watch', ...args], r.root, {}, diff)
+    assert.equal(q.status, 2, q.stderr)
+    assert.match(q.stderr, /--watch requires/)
+  }
 })
 test('SARIF output keeps the file and line of every signal', (t) => {
   const r = fixture(t)
