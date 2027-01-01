@@ -130,7 +130,7 @@ Pass one program and its arguments after `--`, or repeat `--run '["node","--test
 | `unverified` | No evidence, empty or imported diff, misaligned checkout, skipped tests, unsupported summary, zero tests or changes during checks. |
 | `failed` | A command failed, reported a failing test, timed out or could not run. The unverified flag also stays true. |
 
-Recognized summaries include Node's test runner, TAP counters, pytest, unittest, Jest, Vitest and Rust test output. Other commands still report their exit status. Results are observations of command output, not authenticated attestations. A program can print a misleading summary. A passing suite cannot prove coverage or correctness. No changes to test files is a review hint.
+Recognized summaries include Node's test runner, TAP counters, pytest, unittest, Jest, Vitest, Rust, Flutter and Dart test output. Other commands still report their exit status. Results are observations of command output, not authenticated attestations. A program can print a misleading summary. A passing suite cannot prove coverage or correctness. No changes to test files is a review hint.
 
 The exit code is 0 when policy permits, 1 when policy blocks and 2 for tool or input errors. `--fail-on failed` is the default. Use `unverified` to require passing evidence, `high` to block high-priority files or failed checks, and `none` for reports only.
 
