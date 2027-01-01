@@ -30,6 +30,7 @@ In a trusted project with saved changes, run one of these commands.
 
 ```sh
 diffreceipt
+diffreceipt --watch
 diffreceipt --why "Only the buyer can open an order" -- node --test
 diffreceipt --staged --format markdown
 diffreceipt --mode range --base origin/main --head HEAD
@@ -38,6 +39,10 @@ git diff | diffreceipt --patch - --format json
 ```
 
 The default output is a fresh temporary directory. Use `--out` to choose a new folder outside the reviewed projects. Existing pack files are never overwritten. Use `--format json`, `--format markdown` or `--format html` to write one format to stdout. Add `--out` as well to save all three.
+
+Use `diffreceipt --watch` while an agent works. It prints an initial summary, then checks the Git comparison every half-second and prints a new summary once the changes settle. Ignored files do not trigger worktree reviews. Watch mode does not save reports and cannot be combined with `--patch`, `--out` or non-summary formats.
+
+Checks run only if you include `--run-tests`, `--run` or a command after `--` when starting the watcher. If a check leaves the comparison stale, the next summary is untested rather than immediately running the command again. Watch mode prints policy blocks instead of exiting when a review fails. Press Ctrl+C to stop (exit 130).
 
 | File | What to use it for |
 | --- | --- |
