@@ -141,7 +141,7 @@ async function main(args) {
     }
   })
   if (cut >= 0) commands.push(args.slice(cut + 1))
-  gate({}, o['fail-on'])
+  gate({ stats: { high: 0 } }, o['fail-on'])
   // An imported patch has no project, so only a file that is named counts there.
   const config =
     o.patch === undefined

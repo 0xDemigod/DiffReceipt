@@ -73,7 +73,8 @@ function watcher(t, r, args = []) {
     if (process.platform !== 'win32') assert.equal(result, 130, stderr)
     assert.deepEqual(fs.readdirSync(reports), [])
   }
-  return { rows, wait, stop }
+  const blocked = () => stdout.includes('Review policy blocked.')
+  return { rows, wait, stop, blocked }
 }
 test('watch mode coalesces rapid changes and never runs configured commands by default', async (t) => {
   const r = fixture(t)
@@ -134,6 +135,29 @@ test('watch mode interrupts an explicitly requested running check', { skip: proc
   await until(() => fs.existsSync(path.join(r.root, 'ignored/running')), 'Check did not start.')
   await w.stop()
   assert.ok(!fs.existsSync(path.join(r.root, 'ignored/finished')))
+})
+test('watch mode reports high-priority policy blocks without exiting', async (t) => {
+  const r = fixture(t)
+  r.put('.diffreceipt.json', JSON.stringify({ paths: { billing: ['src/ledger/**'] } }))
+  r.commit('watch settings')
+  const w = watcher(t, r, ['--fail-on', 'high'])
+  await w.wait(1)
+  assert.ok(!w.blocked())
+  r.put('src/ledger/new.js', 'one')
+  await w.wait(2)
+  await until(w.blocked, 'High-priority policy did not block.')
+  assert.match(w.rows()[1], /1 high priority/)
+  fs.unlinkSync(path.join(r.root, 'src/ledger/new.js'))
+  await w.wait(3)
+  assert.match(w.rows()[2], /0 high priority/)
+  await w.stop()
+  r.put('src/ledger/new.js', 'one')
+  const q = invoke('diffreceipt', ['--format', 'json', '--fail-on', 'high'], r.root)
+  assert.equal(q.status, 1, q.stderr)
+  assert.equal(JSON.parse(q.stdout).stats.high, 1)
+  const invalid = invoke('diffreceipt', ['--watch', '--fail-on', 'bogus'], r.root)
+  assert.equal(invalid.status, 2, invalid.stderr)
+  assert.match(invalid.stderr, /Policy must be/)
 })
 test('watch mode refuses imported patches, output directories and unrelated formats', (t) => {
   const r = fixture(t)
