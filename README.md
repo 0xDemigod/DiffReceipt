@@ -192,8 +192,8 @@ The editor integration test opens a temporary VS Code workspace. On headless Lin
   <a href="https://github.com/Michelle632" title="Michelle632"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/michelle632.svg" width="40" height="40" alt="Michelle632"/></a>
   <a href="https://github.com/durgeshmatam" title="durgeshmatam"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/durgeshmatam.svg" width="40" height="40" alt="durgeshmatam"/></a>
   <a href="https://github.com/SuNeK9" title="SuNeK9"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/sunek9.svg" width="40" height="40" alt="SuNeK9"/></a>
-  <a href="https://github.com/claude" title="claude"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/claude.svg" width="40" height="40" alt="claude"/></a>
   <a href="https://github.com/0xDemigod" title="0xDemigod"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/0xdemigod.svg" width="40" height="40" alt="0xDemigod"/></a>
+  <a href="https://github.com/claude" title="claude"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/claude.svg" width="40" height="40" alt="claude"/></a>
   <a href="https://github.com/ame-ml-ai" title="ame-ml-ai"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/ame-ml-ai.svg" width="40" height="40" alt="ame-ml-ai"/></a>
   <a href="https://github.com/Saksham576" title="Saksham576"><img src="https://raw.githubusercontent.com/uniqueopensource/DiffReceipt/main/.github/contributors/saksham576.svg" width="40" height="40" alt="Saksham576"/></a>
 </p>
