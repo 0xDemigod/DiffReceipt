@@ -588,3 +588,194 @@ test('native Node TAP retains its counters when real output exceeds the capture 
   assert.equal(result.state, 'passed')
   assert.deepEqual(result.tests, { format: 'TAP / Node', passed: 2000, failed: 0, skipped: 0 })
 })
+
+test('TAP14 validates bare subtests whose first item is itself a subtest', () => {
+  const output = [
+    'TAP version 14',
+    '        ok 1 - leaf',
+    '        1..1',
+    '    ok 1 - inner',
+    '    1..1',
+    'ok 1 - outer',
+    '1..1',
+  ].join('\n')
+  assert.deepEqual(counts(output), { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 })
+  assert.equal(counts(output.replace('    1..1\nok 1 - outer', 'ok 1 - outer')), null)
+  assert.equal(counts(output.replace('        1..1', '        1..2')), null)
+})
+
+test('TAP14 named, unnamed, and empty subtests need matching correlated points', () => {
+  const named = 'TAP version 14\n# Subtest: a # b\n    ok 1 - leaf\n    1..1\nok 1 - a \\# b\n1..1'
+  const passed = { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 }
+  assert.deepEqual(counts(named), passed)
+  assert.deepEqual(counts(named.replace('ok 1 - a \\# b', 'ok 99 - unrelated log\nok 1 - a \\# b')), passed)
+  assert.equal(counts(named.replace('ok 1 - a \\# b', 'ok 1 - unrelated')), null)
+  assert.equal(counts('TAP version 14\n# Subtest: a\nok 1 - a\n1..1'), null)
+  assert.deepEqual(counts('TAP version 14\n# Subtest\n    1..0\nok 1 # SKIP empty\n1..1'), {
+    format: 'TAP / Node', passed: 0, failed: 0, skipped: 1,
+  })
+  // Native TAP13 uses a Subtest comment even for an ordinary root point.
+  assert.deepEqual(counts('TAP version 13\n# Subtest: ordinary\nok 1 - ordinary\n1..1'), passed)
+})
+
+test('TAP14 permits reordered explicit point IDs but rejects duplicates or points outside the plan', () => {
+  const output = 'TAP version 14\n1..3\nok 2 - b\nok 3 - c # SKIP\nnot ok 1 - a'
+  assert.deepEqual(counts(output), { format: 'TAP / Node', passed: 1, failed: 1, skipped: 1 })
+  assert.deepEqual(counts('TAP version 14\nok 2\nok 1\n1..2'), {
+    format: 'TAP / Node', passed: 2, failed: 0, skipped: 0,
+  })
+  assert.equal(counts(output.replace('not ok 1', 'not ok 2')), null)
+  assert.equal(counts(output.replace('not ok 1', 'not ok 4')), null)
+  assert.equal(counts('TAP version 14\nok 2\nok 3\n1..2'), null)
+})
+
+test('native footer-shaped comments cannot override TAP14 test points', () => {
+  const output = 'TAP version 14\nok 1 - actual point\n1..1\n' + nodeTapSummary(3, 3)
+  assert.deepEqual(counts(output), { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 })
+})
+
+test('native TAP footer cannot contradict a complete flat plan or skip-all', async () => {
+  const skipAll = 'TAP version 13\n1..0 # SKIP nothing to test\n' + nodeTapSummary(3, 3)
+  const flat = 'TAP version 13\nok 1 - actual point\n1..1\n' + nodeTapSummary(3, 3)
+  const mismatchedSkip = 'TAP version 13\nok 1 - optional # SKIP\n1..1\n' + nodeTapSummary(1, 1)
+  for (const output of [skipAll, flat, mismatchedSkip]) {
+    assert.equal(counts(output), null, output)
+    assert.equal(counts(output, true), null, output)
+  }
+  const receipt = await runCommand(process.cwd(), js('console.log(' + JSON.stringify(skipAll) + ')'), 5000)
+  assert.equal(receipt.state, 'unverified')
+  assert.equal(receipt.tests, null)
+})
+
+test('truncated native TAP footer cannot contradict the visible numbered root suffix', () => {
+  const suffix = 'cut partial line\nok 2 - second\nok 3 - third\n1..3\n'
+  assert.deepEqual(counts(suffix + nodeTapSummary(3, 3), true), {
+    format: 'TAP / Node', passed: 3, failed: 0, skipped: 0,
+  })
+  for (const output of [
+    suffix + nodeTapSummary(1, 1),
+    suffix + nodeTapSummary(3, 1, 2),
+    suffix.replace('ok 2 - second', 'ok 2 - second # SKIP') + nodeTapSummary(3, 3),
+    suffix.replace(/ok [23]/g, 'not $&') + nodeTapSummary(3, 2, 1),
+  ]) assert.equal(counts(output, true), null, output)
+})
+
+test('native Node spec reporter distinguishes actual tests from TAP-like console logs', async (t) => {
+  const r = sample(t)
+  r.put('main.test.js', "require('node:test')('ordinary log',()=>console.log('ok 99 - string\\n1..99'))")
+  const result = await runCommand(r.root, [process.execPath, '--test', '--test-reporter=spec', 'main.test.js'], 5000)
+  assert.equal(result.state, 'passed')
+  assert.deepEqual(result.tests, { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 })
+})
+
+test('native Node TAP ignores footer-like diagnostic prefixes before a complete stream', async (t) => {
+  const r = sample(t)
+  r.put('main.test.js', "const test=require('node:test');test('ordinary log',()=>console.log('tests 3\\nsuites 0'));test('control',()=>{})")
+  const result = await runCommand(r.root, pass, 5000)
+  assert.equal(result.state, 'passed')
+  assert.deepEqual(result.tests, { format: 'TAP / Node', passed: 2, failed: 0, skipped: 0 })
+})
+
+test('native suite callback failure retains test counters but cannot yield a passing receipt', async (t) => {
+  const r = sample(t)
+  r.put('main.test.js', "const {describe,test}=require('node:test');describe('broken suite',()=>{throw Error('expected suite failure')});test('control',()=>{})")
+  const result = await runCommand(r.root, pass, 5000)
+  assert.equal(result.state, 'failed')
+  assert.deepEqual(result.tests, { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 })
+  const impossibleSuccess = "TAP version 13\nnot ok 1 - suite\n  ---\n  type: 'suite'\n  ...\nok 2 - control\n1..2\n" +
+    nodeTapSummary(1, 1).replace('# suites 0', '# suites 1')
+  const receipt = await runCommand(r.root, js('console.log(' + JSON.stringify(impossibleSuccess) + ')'), 5000)
+  assert.equal(receipt.state, 'unverified')
+  assert.equal(receipt.tests, null)
+})
+
+const runStreams = (stdout, stderr, exitCode = 0) =>
+  runCommand(process.cwd(), js(
+    'process.stdout.write(' + JSON.stringify(stdout) + ');process.stderr.write(' +
+    JSON.stringify(stderr) + ');process.exitCode=' + exitCode,
+  ), 5000)
+
+test('stderr cannot supply missing plain TAP points, plans or diagnostic closures', async () => {
+  for (const [stdout, stderr] of [
+    ['1..2\nok 1 - first', 'ok 2 - second'],
+    ['ok 1 - first', '1..1'],
+    ['not ok 1 - check\n  ---\n  message: failure', '  ...\n1..1'],
+    ['', 'TAP version 13\nok 1 - stderr only\n1..1'],
+  ]) {
+    const result = await runStreams(stdout, stderr)
+    assert.equal(result.state, 'unverified')
+    assert.equal(result.tests, null)
+  }
+  const failed = await runStreams('1..2\nok 1 - first', 'ok 2 - second', 1)
+  assert.equal(failed.state, 'failed')
+  assert.equal(failed.tests, null)
+})
+
+test('real capture truncation cannot borrow a native TAP plan or footer from stderr', async () => {
+  const script = "process.stdout.write('x'.repeat(140000)+'\\nok 2 - second\\nok 3 - third');" +
+    'process.stderr.write(' + JSON.stringify('1..3\n' + nodeTapSummary(3, 3)) + ')'
+  const result = await runCommand(process.cwd(), js(script), 5000)
+  assert.equal(result.state, 'unverified')
+  assert.equal(result.tests, null)
+})
+
+test('complete stdout TAP is authoritative even with unrelated stderr diagnostics', async () => {
+  const output = 'TAP version 13\nok 1 - actual result\n1..1'
+  const diagnostics = 'not ok 99 - logged text\nBail out! diagnostic\n=== 8 passed in 0.1s ==='
+  const result = await runStreams(output, diagnostics)
+  assert.equal(result.state, 'passed')
+  assert.deepEqual(result.tests, { format: 'TAP / Node', passed: 1, failed: 0, skipped: 0 })
+  const failed = await runStreams(output.replace('ok 1', 'not ok 1'), diagnostics)
+  assert.equal(failed.state, 'failed')
+  assert.equal(failed.tests.failed, 1)
+})
+
+test('legacy non-TAP stderr summaries still count and cannot override incomplete stdout TAP', async () => {
+  const unittest = await runStreams('', 'Ran 3 tests in 0.01s\n\nOK')
+  assert.equal(unittest.state, 'passed')
+  assert.deepEqual(unittest.tests, { format: 'unittest', passed: 3, failed: 0, skipped: 0 })
+  const node = await runStreams('', '# tests 3\n# pass 3\n# fail 0')
+  assert.equal(node.state, 'passed')
+  assert.deepEqual(node.tests, { format: 'TAP / Node', passed: 3, failed: 0, skipped: 0 })
+  const failed = await runStreams('not ok 1 - broken\n1..1', '=== 5 passed in 0.04s ===')
+  assert.equal(failed.state, 'failed')
+  assert.equal(failed.tests.failed, 1)
+  const incomplete = await runStreams('1..2\nok 1 - first', '=== 5 passed in 0.04s ===')
+  assert.equal(incomplete.state, 'unverified')
+  assert.equal(incomplete.tests, null)
+})
+
+test('isolated stderr TAP-like logs do not hide independent non-TAP summaries', async () => {
+  for (const diagnostic of ['ok 1 - log message', '1..8', 'TAP version 13 (diagnostic)']) {
+    const result = await runStreams('', diagnostic + '\nRan 1 test in 0.001s\n\nOK')
+    assert.equal(result.state, 'passed')
+    assert.deepEqual(result.tests, { format: 'unittest', passed: 1, failed: 0, skipped: 0 })
+  }
+  const pytest = await runStreams('=== 2 passed in 0.04s ===', 'ok 1 - log message')
+  assert.deepEqual(pytest.tests, { format: 'pytest', passed: 2, failed: 0, skipped: 0 })
+  const failed = await runStreams('test result: FAILED. 1 passed; 1 failed; 0 ignored;', 'ok 1 - log message', 1)
+  assert.equal(failed.state, 'failed')
+  assert.deepEqual(failed.tests, { format: 'Rust', passed: 1, failed: 1, skipped: 0 })
+})
+
+test('credible or ambiguous TAP streams remain unverified despite a legacy passing summary', async () => {
+  const summary = 'Ran 1 test in 0.001s\n\nOK'
+  for (const diagnostic of [
+    'TAP version 13',
+    'ok 1 - first\nok 2 - second',
+    'ok 1 - first\n1..1',
+    '1..0 # SKIP empty',
+    'not ok 1 - broken',
+    'Bail out! stopped',
+  ]) {
+    const result = await runStreams(summary, diagnostic)
+    assert.equal(result.state, 'unverified')
+    assert.equal(result.tests, null)
+  }
+  const counters = await runStreams('', 'ok 1 - partial\n# tests 3\n# pass 3\n# fail 0')
+  assert.equal(counters.state, 'unverified')
+  assert.equal(counters.tests, null)
+  const incomplete = await runStreams('ok 1 - partial', summary)
+  assert.equal(incomplete.state, 'unverified')
+  assert.equal(incomplete.tests, null)
+})
